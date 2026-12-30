@@ -117,7 +117,7 @@ python3 tests/mutation-checks/run.py --workers 4 tests/mutation-checks/unit/*.js
 
 When a change makes a mutation no longer apply, the script says so: update the mutation to the new code.
 
-Unit and integration tests run in GitHub Actions on every pull request and push to `master` (`.github/workflows/tests.yml`),
+Unit and integration tests run in GitHub Actions on every pull request and push to `master` (`.github/workflows/ci.yml`),
 all of the mutation testing weekly and on demand (`.github/workflows/mutation.yml`).
 
 ### SOAP messages
@@ -157,6 +157,35 @@ filter @message like /Service call/
 | stats count(*), pct(ms, 50), pct(ms, 95), max(ms) by service, operation
 ```
 
+## Delivery
+
+There is one long-lived branch, `master`. Work on short-lived branches and merge them with a pull request, once its checks
+pass.
+
+| Event | What happens |
+| --- | --- |
+| pull request | unit and integration tests, Terraform checks, Trivy, build of the package (`ci.yml`) |
+| merge to `master` | the same, then the package is published and deployed to dev (`deploy.yml`) |
+| tag `v*` | the package of that commit is deployed to prod, without building it again (`release.yml`) |
+| every Monday | mutation testing (`mutation.yml`), Trivy on `master` and on the latest release (`trivy.yml`) |
+
+A deploy migrates the database, applies the Terraform code in `terraform` ([documentation](terraform/README.md)) and checks
+that the new version is healthy. It never calls the services of the police, ISTAT and Iperbooking. The database is migrated
+while the previous version still runs, and an older version can be deployed again, so migrations must only add to it.
+
+To release a version, add its changes to the changelog below, merge them, then tag the commit of `master`:
+
+```
+git tag v1.7.0
+git push origin v1.7.0
+```
+
+To go back to an older version, start the *Release* workflow by hand from the Actions tab, choosing its tag instead of
+`master`.
+
+The repository is public, and so are the logs of the workflows. They hide the accounts, the database and the output of
+Terraform, which is kept in a private bucket. Do not print any of that in a new step.
+
 ## Changelog
 
 ### v1.7.0
@@ -166,6 +195,7 @@ filter @message like /Service call/
 - Refreshed the web service clients of the police and ISTAT.
 - A guest without a valid birth date is reported by name when sending data to the police.
 - Unexpected errors are logged.
+- Deployed by a pipeline to separate development and production accounts, managed with Terraform.
 - Calls to the external services are logged with their duration, outcome and format of the answer, without personal data.
 - Added automated tests.
 

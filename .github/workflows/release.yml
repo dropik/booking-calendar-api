@@ -1,0 +1,97 @@
+name: Release
+
+# a tag like v1.7.0 on a commit of master deploys to prod the package that was tested and deployed to dev.
+# To go back to an older version, start this workflow by hand on its tag: released packages are kept forever.
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check that the commit is on master
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error::Start this workflow on the tag of a version, not on a branch."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME is not on master."
+            exit 1
+          fi
+      - name: Check that the changelog has the version
+        run: .github/scripts/release-notes.sh "$GITHUB_REF_NAME"
+
+  promote:
+    name: Promote the package
+    needs: check
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+      - name: Copy the package to the releases
+        env:
+          BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+        run: |
+          source="s3://$BUCKET/commits/$GITHUB_SHA"
+          release="s3://$BUCKET/releases/$GITHUB_REF_NAME"
+          if aws s3 ls "$release/lambda.zip" >/dev/null; then
+            echo "Already promoted."
+          elif aws s3 ls "$source/lambda.zip" >/dev/null; then
+            aws s3 cp --only-show-errors "$source/migrator.tar.gz" "$release/migrator.tar.gz"
+            aws s3 cp --only-show-errors "$source/lambda.zip" "$release/lambda.zip"
+          else
+            echo "::error::There is no package of this commit. It is published when the commit reaches master, and kept for 90 days."
+            exit 1
+          fi
+
+  deploy-prod:
+    name: Deploy to prod
+    needs: promote
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: prod
+      package: releases/${{ github.ref_name }}
+      logs: plans/${{ github.ref_name }}
+    secrets: inherit
+
+  publish:
+    name: Publish the release
+    needs: deploy-prod
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Already published."
+          else
+            .github/scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi

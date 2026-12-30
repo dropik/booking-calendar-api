@@ -70,16 +70,35 @@ If `backend.hcl` is lost, look up the bucket in the global account: its name sta
 
 ### GitHub environments
 
-The CI roles trust the GitHub environments `dev` and `prod`, so GitHub decides who can use them. Restrict the `dev`
-environment to the `master` branch. Restrict `prod` to `v*` tags and require a reviewer.
+The CI roles trust the GitHub environments `dev` and `prod`, so GitHub decides who can use them. The `dev` environment
+is restricted to the `master` branch, and `prod` to `v*` tags.
+
+The workflows need these secrets, which are not confidential but would identify the accounts in the public logs. They
+are outputs of this project:
+
+| Secret | Repository | `dev` | `prod` |
+| --- | --- | --- | --- |
+| `ARTIFACTS_BUCKET` | `artifacts_bucket` | | |
+| `AWS_CI_ROLE_ARN` | `ci_role_arn` | | `ci_prod_role_arn` |
+| `AWS_DEPLOY_ROLE_ARN` | | `dev_deploy_role_arn` | `prod_deploy_role_arn` |
+| `TF_STATE_BUCKET` | | `dev_tf_state_bucket` | `prod_tf_state_bucket` |
+
+and these variables in each environment:
+
+| Variable | Value |
+| --- | --- |
+| `FRONTEND_URL` | origin of the frontend, without a trailing slash |
+| `JWT_ISSUER` | issuer of the tokens |
+| `API_DOMAIN_NAME` | custom domain of the API, see below. Not set for no custom domain |
+| `ATTACH_API_DOMAIN` | `true` once its certificate is issued |
 
 ### Artifact bucket
 
 | Prefix | Written by | Kept |
 | --- | --- | --- |
-| `commits/` | `booking-calendar-ci` | 90 days |
-| `plans/` | `booking-calendar-ci-prod` | 90 days |
-| `releases/` | `booking-calendar-ci-prod` | permanently |
+| `commits/` | `booking-calendar-ci`: packages of `master` and output of the dev deploys | 90 days |
+| `plans/` | `booking-calendar-ci-prod`: output of the prod deploys | 90 days |
+| `releases/` | `booking-calendar-ci-prod`: packages of the releases | permanently |
 
 ## Root stack
 
@@ -97,28 +116,28 @@ The first apply in an environment creates its two SecureString parameters with a
 - `/booking-calendar/DB/ConnectionString`
 - `/booking-calendar/JWT/Key`
 
-The API does not work and the database can not be migrated until you set the real values in the Parameter Store
-console of that account. Set them, then deploy again. Terraform never stores them in state, and later applies never
+The first deploy stops there with an error, because the API does not work and the database can not be migrated without
+the real values. Set them in the Parameter Store console of that account, then run the failed job again. Terraform never stores them in state, and later applies never
 change them.
 
 ### Custom domain
 
 DNS records are added by hand, so the domain takes two applies. Neither of them waits for DNS.
 
-1. Set `api_domain_name` and apply. Add the `api_certificate_validation_record` output to DNS and keep it there,
-   because certificate renewals need it too.
-2. When ACM shows the certificate as issued, set `attach_api_domain = true` and apply. Add the `api_domain_record`
-   output to DNS.
+1. Set `API_DOMAIN_NAME` in the GitHub environment and deploy. Add the certificate record, shown in the summary of the
+   workflow run, to DNS and keep it there, because certificate renewals need it too.
+2. When ACM shows the certificate as issued, set `ATTACH_API_DOMAIN` to `true` and deploy. Add the record of the domain,
+   shown in the summary too, to DNS.
 
 If the certificate is not issued yet, step 2 stops with an error and the API keeps its current URL. To change the
-domain name later, set `attach_api_domain = false` first and repeat both steps.
+domain name later, set `ATTACH_API_DOMAIN` to `false` first and repeat both steps.
 
 ## Checks
 
 ```sh
 terraform fmt -check -recursive
 terraform init -backend=false && terraform validate
-trivy config --severity HIGH,CRITICAL .
+trivy fs --config trivy.yaml . # in the root of the repository
 ```
 
 Run the second line in `bootstrap/` as well. Accepted Trivy findings are explained in `trivy:ignore` comments next to

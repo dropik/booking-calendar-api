@@ -1,0 +1,137 @@
+name: CI
+
+# every change is checked here. What reaches master is also published and deployed to dev;
+# release.yml then deploys the same package to prod.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+# the repository is public: pull requests of forks run with this token too
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # fail when packages.lock.json does not match the projects
+  RestoreLockedMode: true
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/BookingCalendarApi.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults/unit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: unit-coverage
+          path: TestResults/unit/**/coverage.cobertura.xml
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # MySQL 8 is started by Testcontainers through the runner's Docker
+      - run: dotnet test tests/BookingCalendarApi.IntegrationTests --collect:"XPlat Code Coverage" --results-directory TestResults/integration
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integration-coverage
+          path: TestResults/integration/**/coverage.cobertura.xml
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.6
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive terraform
+      - run: terraform -chdir=terraform init -backend=false -lockfile=readonly
+      - run: terraform -chdir=terraform validate
+      - run: terraform -chdir=terraform/bootstrap init -backend=false -lockfile=readonly
+      - run: terraform -chdir=terraform/bootstrap validate
+
+  trivy:
+    name: Trivy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # what is searched for is in trivy.yaml, shared with the weekly scan (trivy.yml)
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          trivy-config: trivy.yaml
+          exit-code: "1"
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # to sign in to AWS, which accepts only master: pull requests can not
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: .github/scripts/package.sh package
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        if: github.event_name == 'push'
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+      - name: Publish the package
+        if: github.event_name == 'push'
+        env:
+          BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+        # a commit is published once: running the job again must not replace what was tested
+        run: |
+          if aws s3 ls "s3://$BUCKET/commits/$GITHUB_SHA/lambda.zip" >/dev/null; then
+            echo "Already published."
+          else
+            aws s3 cp --only-show-errors package/migrator.tar.gz "s3://$BUCKET/commits/$GITHUB_SHA/migrator.tar.gz"
+            aws s3 cp --only-show-errors package/lambda.zip "s3://$BUCKET/commits/$GITHUB_SHA/lambda.zip"
+          fi
+
+  deploy-dev:
+    name: Deploy to dev
+    if: github.event_name == 'push'
+    needs: [ unit, integration, terraform, trivy, package ]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: dev
+      package: commits/${{ github.sha }}
+      logs: commits/${{ github.sha }}
+    secrets: inherit

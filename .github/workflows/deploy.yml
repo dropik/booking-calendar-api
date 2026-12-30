@@ -1,0 +1,129 @@
+name: Deploy
+
+# deploys a published package to one environment, see ci.yml and release.yml
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: dev or prod
+        required: true
+        type: string
+      package:
+        description: Folder of the package in the artifact bucket
+        required: true
+        type: string
+      logs:
+        description: Folder of the artifact bucket for the output of Terraform
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # one at a time, and a started deploy is never interrupted
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: eu-central-1
+      BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+      PACKAGE: ${{ inputs.package }}
+      LOGS: ${{ inputs.logs }}/terraform-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+      TF_IN_AUTOMATION: true
+      TF_INPUT: false
+      TF_VAR_environment: ${{ inputs.environment }}
+      TF_VAR_app_commit_sha: ${{ github.sha }}
+      TF_VAR_lambda_package_path: ${{ github.workspace }}/package/lambda.zip
+      TF_VAR_frontend_url: ${{ vars.FRONTEND_URL }}
+      TF_VAR_jwt_issuer: ${{ vars.JWT_ISSUER }}
+      TF_VAR_attach_api_domain: ${{ vars.ATTACH_API_DOMAIN || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.6
+          terraform_wrapper: false
+
+      # no variable at all when there is no domain: an empty one would be a domain without a name
+      - name: Set the custom domain
+        if: vars.API_DOMAIN_NAME != ''
+        env:
+          API_DOMAIN_NAME: ${{ vars.API_DOMAIN_NAME }}
+        run: echo "TF_VAR_api_domain_name=$API_DOMAIN_NAME" >> "$GITHUB_ENV"
+
+      # the CI role reaches the artifact bucket, and it alone can become the deploy role of the environment
+      - name: Sign in for the artifacts
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+      - name: Keep the sign in for the artifacts
+        run: |
+          aws configure set aws_access_key_id "$AWS_ACCESS_KEY_ID" --profile artifacts
+          aws configure set aws_secret_access_key "$AWS_SECRET_ACCESS_KEY" --profile artifacts
+          aws configure set aws_session_token "$AWS_SESSION_TOKEN" --profile artifacts
+      - name: Get the package
+        run: |
+          aws s3 cp --only-show-errors --profile artifacts "s3://$BUCKET/$PACKAGE/lambda.zip" package/lambda.zip
+          aws s3 cp --only-show-errors --profile artifacts "s3://$BUCKET/$PACKAGE/migrator.tar.gz" package/migrator.tar.gz
+          mkdir package/migrator
+          tar --extract --gzip --file package/migrator.tar.gz --directory package/migrator
+      - name: Sign in to the environment
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-chaining: true
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+
+      - name: Prepare Terraform
+        env:
+          TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: terraform -chdir=terraform init -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET" -no-color
+      - name: Plan
+        run: .github/scripts/terraform-log.sh plan.log -chdir=terraform plan -out=tfplan
+
+      # false only for the first deploy of an environment
+      - name: Check the secrets
+        id: secrets
+        run: |
+          set="$(.github/scripts/secrets-are-set.sh)"
+          echo "set=$set" >> "$GITHUB_OUTPUT"
+      # before the new version: migrations only add, so the running one keeps working
+      - name: Migrate the database
+        if: steps.secrets.outputs.set == 'true'
+        run: .github/scripts/migrate.sh package/migrator
+      - name: Apply
+        run: .github/scripts/terraform-log.sh apply.log -chdir=terraform apply tfplan
+      - name: Ask for the secrets
+        if: steps.secrets.outputs.set != 'true'
+        run: |
+          echo "::error::The infrastructure is created, but its secrets have no value yet. Set them as described in terraform/README.md, then run this job again."
+          exit 1
+
+      - name: Test the deployed API
+        run: .github/scripts/smoke-test.sh "$(terraform -chdir=terraform output -raw api_gateway_url)" "$GITHUB_SHA"
+
+      - name: Keep the output of Terraform
+        if: always()
+        run: |
+          for file in plan.log apply.log; do
+            [ ! -f "$file" ] || aws s3 cp --only-show-errors --profile artifacts "$file" "s3://$BUCKET/$LOGS-$file"
+          done
+      - name: Show the addresses
+        if: always()
+        run: .github/scripts/addresses.sh >> "$GITHUB_STEP_SUMMARY"

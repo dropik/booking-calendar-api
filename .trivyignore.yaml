@@ -1,0 +1,10 @@
+# Accepted findings. Each needs a statement with the reason and an expired_at date, after which it fails again:
+#
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     paths: [ "BookingCalendarApi/packages.lock.json" ]
+#     statement: the affected function is not used
+#     expired_at: 2027-01-31
+#
+# Those of the Terraform code are next to it, in trivy:ignore comments.
+vulnerabilities: []

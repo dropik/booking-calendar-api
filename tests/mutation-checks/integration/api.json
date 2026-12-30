@@ -652,5 +652,47 @@
   "replace": "var watch = Stopwatch.StartNew(); request.Headers.Add(\"X-Logged\", \"1\");",
   "tests": "ServiceCallLogTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "await context.Database.MigrateAsync();",
+  "replace": "",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "if (applied.Count == 0)",
+  "replace": "if (applied.Count < 0)",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "if (pending.Count == 0)",
+  "replace": "if (pending.Count < 0)",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "if (!applied.SequenceEqual(known.Take(applied.Count)))",
+  "replace": "if (false)",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "{Redact(exception.Message, connection)}",
+  "replace": "{exception.Message}",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Migrator/DatabaseMigrator.cs",
+  "find": "if (connection.Database.Length > MAX_DATABASE_NAME_LENGTH)",
+  "replace": "if (connection.Database.Length > 100)",
+  "tests": "DatabaseMigratorTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]
