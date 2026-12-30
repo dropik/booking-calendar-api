@@ -1,10 +1,11 @@
 # Infrastructure
 
-Terraform code for the API, in two projects that never share state:
+Terraform code for the API, in two projects that never share state. `bootstrap/` also serves the frontend, whose own
+stack is in [its repository](https://github.com/dropik/booking-calendar-app):
 
 | Project | Applied by | Creates |
 | --- | --- | --- |
-| `bootstrap/` | an administrator, by hand | state buckets, artifact bucket, GitHub OIDC provider and CI roles, deploy roles |
+| `bootstrap/` | an administrator, by hand | state buckets, artifact bucket, GitHub OIDC provider, CI and deploy roles of the API and of the frontend |
 | `.` (root stack) | the pipeline, once per environment | Lambda, API Gateway, log group, runtime role, secret parameters, custom domain |
 
 There are three AWS accounts: `global` (bootstrap state, artifacts, CI roles), `dev` and `prod`. GitHub
@@ -92,6 +93,22 @@ and these variables in each environment:
 | `API_DOMAIN_NAME` | custom domain of the API, see below. Not set for no custom domain |
 | `ATTACH_API_DOMAIN` | `true` once its certificate is issued |
 
+The repository of the frontend needs the same two environments with the same restrictions, and these secrets:
+
+| Secret | Repository | `dev` | `prod` |
+| --- | --- | --- | --- |
+| `ARTIFACTS_BUCKET` | `artifacts_bucket` | | |
+| `AWS_CI_ROLE_ARN` | `frontend_ci_role_arn` | | `frontend_ci_prod_role_arn` |
+| `AWS_DEPLOY_ROLE_ARN` | | `dev_frontend_deploy_role_arn` | `prod_frontend_deploy_role_arn` |
+| `TF_STATE_BUCKET` | | `dev_tf_state_bucket` | `prod_tf_state_bucket` |
+
+Its deploy roles allow only what its stack is expected to need:
+
+- the state in `frontend/terraform.tfstate`;
+- S3 buckets named `booking-calendar-app-*`;
+- CloudFront distributions, with their origin access controls and response headers policies;
+- certificates in `us-east-1`, the only region CloudFront takes them from.
+
 ### Artifact bucket
 
 | Prefix | Written by | Kept |
@@ -99,6 +116,8 @@ and these variables in each environment:
 | `commits/` | `booking-calendar-ci`: packages of `master` and output of the dev deploys | 90 days |
 | `plans/` | `booking-calendar-ci-prod`: output of the prod deploys | 90 days |
 | `releases/` | `booking-calendar-ci-prod`: packages of the releases | permanently |
+
+The frontend has the same three under `frontend/`, written by `booking-calendar-app-ci` and `booking-calendar-app-ci-prod`.
 
 ## Root stack
 

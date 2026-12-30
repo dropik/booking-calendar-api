@@ -24,3 +24,9 @@ variable "github_repository" {
   type        = string
   default     = "dropik/booking-calendar-api"
 }
+
+variable "frontend_github_repository" {
+  description = "GitHub repository of the frontend in owner/repo format, trusted by its CI roles"
+  type        = string
+  default     = "dropik/booking-calendar-app"
+}
