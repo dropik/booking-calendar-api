@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http;
 
 using MySqlConnector;
 
@@ -116,9 +117,12 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
                         services.AddSingleton(PoliceService);
                         services.RemoveAll<EC59ServiceEndpoint>();
                         services.AddSingleton(IstatService);
-                        services.AddHttpClient<IIperbooking, Iperbooking>()
-                            .ConfigurePrimaryHttpMessageHandler(() => Iperbooking)
-                            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+                        // only the network is replaced, the client stays as the application registers it
+                        services.Configure<HttpClientFactoryOptions>(nameof(IIperbooking), options =>
+                        {
+                            options.HttpMessageHandlerBuilderActions.Add(handlers => handlers.PrimaryHandler = Iperbooking);
+                            options.HandlerLifetime = Timeout.InfiniteTimeSpan;
+                        });
                     });
                 });
                 _factories[environment] = factory;

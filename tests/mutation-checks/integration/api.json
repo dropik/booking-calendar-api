@@ -449,5 +449,33 @@
   "replace": "return await _query.FirstAsync();",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Program.cs",
+  "find": "builder.Services.RemoveAll<IHttpMessageHandlerBuilderFilter>();",
+  "replace": "",
+  "tests": "LoggingTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/PoliceClient.cs",
+  "find": "IncludeFields = true,",
+  "replace": "IncludeFields = false,",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/C59Client.cs",
+  "find": "PropertyNameCaseInsensitive = true,",
+  "replace": "PropertyNameCaseInsensitive = false,",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/C59Client.cs",
+  "find": "await _service.inviaC59FullAsync(",
+  "replace": "_ = _service.inviaC59FullAsync(",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

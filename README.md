@@ -103,9 +103,14 @@ python3 tests/mutation-checks/run.py --workers 4 tests/mutation-checks/unit/*.js
 
 When a change makes a mutation no longer apply, the script says so: update the mutation to the new code.
 
-All of this runs in GitHub Actions (`.github/workflows/tests.yml`): unit and integration tests and unit mutation
-testing on every push and pull request, the slower integration mutation testing also on pushes to `master` and
-`develop`, and the hand written mutation checks weekly and on demand.
+Unit and integration tests run in GitHub Actions on every pull request and push to `master` (`.github/workflows/tests.yml`),
+all of the mutation testing weekly and on demand (`.github/workflows/mutation.yml`).
+
+### SOAP messages
+
+`tests/BookingCalendarApi.IntegrationTests/SoapMessages` holds the requests that the police and ISTAT clients put on the
+wire. After a deliberate change, record them again by running `SoapMessagesTests` with `UPDATE_SOAP_MESSAGES=1` and review
+the difference: these services have no test environment to try it on.
 
 ## Changelog
 

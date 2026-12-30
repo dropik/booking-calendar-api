@@ -13,6 +13,8 @@ using C59Service;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http;
 using Microsoft.IdentityModel.Tokens;
 
 using Serilog;
@@ -117,6 +119,8 @@ builder.Services.AddHttpClient<IIperbooking, Iperbooking>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Iperbooking:BaseUrl"] ?? Iperbooking.DEFAULT_BASE_URL);
 });
+// Iperbooking takes its credentials in the query string and the default HttpClient logging writes whole urls
+builder.Services.RemoveAll<IHttpMessageHandlerBuilderFilter>();
 builder.Services.AddScoped<IAlloggiatiServiceSession, AlloggiatiServiceSession>();
 builder.Services.AddScoped<DataContext>();
 builder.Services.AddScoped<IStructureService, StructureService>();

@@ -1,0 +1,87 @@
+name: Mutation testing
+
+# checks the tests themselves; too slow to run on every change
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+# the repository is public: pull requests of forks run with this token too
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  mutation-unit:
+    name: Mutation testing (unit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - run: dotnet tool restore
+      # each run fails when the mutation score drops below the "break" threshold of its config
+      - run: dotnet stryker --config-file unit-services.json
+        working-directory: stryker
+      - run: dotnet stryker --config-file unit-models.json
+        working-directory: stryker
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report-unit
+          path: stryker/StrykerOutput/**/reports/*
+
+  mutation-integration:
+    name: Mutation testing (integration)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: [ "3306:3306" ]
+        options: --health-cmd "mysqladmin ping -proot" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # one shared server instead of a container per test run: every run creates its own database
+      TEST_MYSQL_CONNECTION_STRING: Server=127.0.0.1;Port=3306;Uid=root;Pwd=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - run: dotnet tool restore
+      - run: dotnet stryker --config-file integration-host.json
+        working-directory: stryker
+      - run: dotnet stryker --config-file integration-repository.json
+        working-directory: stryker
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report-integration
+          path: stryker/StrykerOutput/**/reports/*
+
+  hand-mutations:
+    name: Hand-written mutation checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - run: python3 tests/mutation-checks/run.py --workers 4 tests/mutation-checks/unit/*.json tests/mutation-checks/integration/*.json
