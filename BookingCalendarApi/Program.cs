@@ -1,5 +1,3 @@
-using AlloggiatiService;
-
 using BookingCalendarApi;
 using BookingCalendarApi.Clients;
 using BookingCalendarApi.Filters;
@@ -8,8 +6,6 @@ using BookingCalendarApi.Repository;
 using BookingCalendarApi.Repository.Common;
 using BookingCalendarApi.Repository.NETCore;
 using BookingCalendarApi.Services;
-
-using C59Service;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -112,10 +108,7 @@ QueryWrapperFactory.Current = new EFCore6QueryWrapperFactory();
 // scoped services
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserClaimsProvider, UserClaimsProvider>();
-builder.Services.AddHttpClient<IIperbooking, Iperbooking>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["Iperbooking:BaseUrl"] ?? Iperbooking.DEFAULT_BASE_URL);
-}).RemoveAllLoggers(); // its urls contain the credentials
+builder.Services.AddServiceClients(builder.Configuration);
 builder.Services.AddScoped<IAlloggiatiServiceSession, AlloggiatiServiceSession>();
 builder.Services.AddScoped<DataContext>();
 builder.Services.AddScoped<IStructureService, StructureService>();
@@ -133,11 +126,7 @@ builder.Services.AddTransient<IIstatService, IstatService>();
 builder.Services.AddTransient<IPoliceService, PoliceService>();
 builder.Services.AddTransient<IRoomsService, RoomsService>();
 builder.Services.AddTransient<IAssignedBookingComposer, AssignedBookingComposer>();
-builder.Services.AddTransient<IPoliceClient, PoliceClient>();
-builder.Services.AddTransient<ServiceSoap, ServiceSoapClient>();
 builder.Services.AddTransient<IAssignedBookingWithGuestsProvider, AssignedBookingWithGuestsProvider>();
-builder.Services.AddTransient<EC59ServiceEndpoint, EC59ServiceEndpointClient>();
-builder.Services.AddTransient<IC59Client, C59Client>();
 builder.Services.AddTransient<IPlaceConverter, PlaceConverter>();
 builder.Services.AddTransient<INationConverter, NationConverter>();
 builder.Services.AddTransient<ITrackedRecordsComposer, TrackedRecordsComposer>();

@@ -9,7 +9,9 @@ using BookingCalendarApi.Models.Clients.C59;
 
 using C59Service;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using Police = BookingCalendarApi.Models.Clients.Police;
 
@@ -24,19 +26,20 @@ namespace BookingCalendarApi.IntegrationTests
         private const string Ok = "<esito>true</esito>";
 
         private readonly SoapRecorder _soap = new();
+        private readonly LogRecorder _logs = new();
         private readonly PoliceClient _police;
         private readonly C59Client _c59;
 
         public SoapMessagesTests()
         {
             // created by the container, like in the application
-            var services = new ServiceCollection().AddTransient<ServiceSoapClient>().AddTransient<EC59ServiceEndpointClient>().BuildServiceProvider();
+            var services = new ServiceCollection().AddLogging(logging => logging.AddProvider(_logs)).AddServiceClients(new ConfigurationBuilder().Build()).BuildServiceProvider();
 
-            var police = services.GetRequiredService<ServiceSoapClient>();
+            var police = (ServiceSoapClient)services.GetRequiredService<ServiceSoap>();
             police.Endpoint.EndpointBehaviors.Add(_soap);
             _police = new PoliceClient(police);
 
-            var c59 = services.GetRequiredService<EC59ServiceEndpointClient>();
+            var c59 = (EC59ServiceEndpointClient)services.GetRequiredService<EC59ServiceEndpoint>();
             c59.Endpoint.EndpointBehaviors.Add(_soap);
             _c59 = new C59Client(c59);
         }
@@ -151,6 +154,26 @@ namespace BookingCalendarApi.IntegrationTests
             var last = response.Return.ElencoC59.Should().ContainSingle().Subject;
             last.TotalePresenti.Should().Be(12);
             last.DataMovimentazione.ToUniversalTime().Should().Be(new DateTime(2023, 6, 8, 22, 0, 0));
+        }
+
+        [Fact]
+        public async Task Calls_are_logged_without_what_was_sent()
+        {
+            _soap.ResponseBody = $@"<TestResponse xmlns=""AlloggiatiService""><TestResult>{Ok}</TestResult><result><SchedineValide>0</SchedineValide><Dettaglio>
+                <EsitoOperazioneServizio><esito>false</esito><ErroreDettaglio>Data errata per ROSSI</ErroreDettaglio></EsitoOperazioneServizio>
+                </Dettaglio></result></TestResponse>";
+            await _police.TestAsync(new Police.TestRequest
+            {
+                Body = new Police.TestRequestBody { Utente = "the-user", Token = "the-token", ElencoSchedine = { "16ROSSI   MARIO  " } },
+            });
+            _soap.ResponseStatus = HttpStatusCode.InternalServerError;
+            _soap.ResponseBody = @"<s:Fault xmlns:s=""http://schemas.xmlsoap.org/soap/envelope/""><faultcode>s:Server</faultcode><faultstring>Unparseable date</faultstring></s:Fault>";
+            await FluentActions.Awaiting(SendMovementsAsync).Should().ThrowAsync<FaultException>();
+
+            _logs.Lines.Should().HaveCount(2);
+            _logs.Lines[0].Should().Contain(@"""Service"":""Police"",""Operation"":""Test""").And.Contain(@"""Status"":200").And.Contain("Data errata per *");
+            _logs.Lines[0].Should().NotContain("ROSSI").And.NotContain("the-user").And.NotContain("the-token").And.NotContain("https:");
+            _logs.Lines[1].Should().Contain(@"""Service"":""Istat"",""Operation"":""inviaC59Full""").And.Contain(@"""Status"":500").And.Contain("Unparseable date");
         }
 
         private Task SendMovementsAsync() => _c59.InviaC59FullAsync(new InviaC59FullRequest

@@ -138,6 +138,25 @@ The tool also replaces packages in `BookingCalendarApi.csproj`: discard that cha
 
 The generated code must not be edited: addresses and transport security are set in `BookingCalendarApi/Clients/ServiceEndpoints.cs`.
 
+### Behaviour of the external services
+
+The services of the police, ISTAT and Iperbooking are never called from a development machine or by the tests. How they
+behave is learned from production: the backend writes one `Service call` line to its log for each call, with the duration,
+the outcome and a summary of the answer. The fakes used by the tests should follow what is found there.
+
+A summary has the fields of the answer, how many times each appears and in which format, for example
+`"guests[].birthDate":{"'99999999'":3,"null":1}`. It has no data of the guests: only a few codes and the error messages of
+the police and ISTAT are written as they are, without the values that were sent. Before adding a field to those in
+`ResponseSummary.cs`, make sure that it can not contain personal data.
+
+To read them in CloudWatch Logs Insights:
+
+```
+filter @message like /Service call/
+| parse @message '"Service":"*","Operation":"*","Milliseconds":*,' as service, operation, ms
+| stats count(*), pct(ms, 50), pct(ms, 95), max(ms) by service, operation
+```
+
 ## Changelog
 
 ### v1.7.0
@@ -147,6 +166,7 @@ The generated code must not be edited: addresses and transport security are set 
 - Refreshed the web service clients of the police and ISTAT.
 - A guest without a valid birth date is reported by name when sending data to the police.
 - Unexpected errors are logged.
+- Calls to the external services are logged with their duration, outcome and format of the answer, without personal data.
 - Added automated tests.
 
 ### v1.6.2
