@@ -1,8 +1,10 @@
 ﻿using BookingCalendarApi.Models.AlloggiatiService;
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Iperbooking.Bookings;
 using BookingCalendarApi.Models.Iperbooking.Guests;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using static BookingCalendarApi.Models.AlloggiatiService.TrackedRecord;
 
@@ -59,7 +61,7 @@ namespace BookingCalendarApi.Services
                                 Surname = guest.LastName,
                                 Name = guest.FirstName,
                                 Sex = sex,
-                                BirthDate = DateTime.ParseExact(guest.BirthDate, "yyyyMMdd", null),
+                                BirthDate = ParseBirthDate(guest),
                                 PlaceOfBirth = guest.BirthCountry != null && guest.BirthCountry == "IT" && guest.BirthCity != null && guest.BirthCity.Trim() != ""
                                     ? _placeConverter.GetPlaceCodeByDescription(guest.BirthCity)
                                     : null,
@@ -103,6 +105,12 @@ namespace BookingCalendarApi.Services
                     (block, record) => SerializeRecord(record)
                  );
         }
+
+        // skipping the guest instead would leave them out of a mandatory report unnoticed
+        private static DateTime ParseBirthDate(Guest guest) =>
+            DateTime.TryParseExact(guest.BirthDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthDate)
+                ? birthDate
+                : throw new BookingCalendarException(BCError.MISSING_ORIGIN_DATA, $"Birth date of {guest.FirstName} {guest.LastName} is missing or not valid");
 
         private static void GuessType(TrackedRecord recordToSolve, IEnumerable<TrackedRecord> recordsBlock)
         {

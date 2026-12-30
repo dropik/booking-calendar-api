@@ -24,7 +24,7 @@ namespace BookingCalendarApi.IntegrationTests
             "16" + "10/06/2023" + "03" + "ROSSI".PadRight(50) + "MARIO".PadRight(30) + "1" + "15/01/1980"
             + Rome + "RM" + "100000100" + "100000100" + "IDENT" + "AB123".PadRight(20) + Rome;
 
-        private IServiceSoap Soap => Fixture.PoliceService;
+        private ServiceSoap Soap => Fixture.PoliceService;
 
         private static EsitoOperazioneServizio Ok() => new() { esito = true };
 

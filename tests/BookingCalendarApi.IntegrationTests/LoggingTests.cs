@@ -8,26 +8,45 @@ namespace BookingCalendarApi.IntegrationTests
     {
         public LoggingTests(ApiFixture fixture) : base(fixture) { }
 
-        [Fact]
-        public async Task Iperbooking_credentials_are_never_logged()
+        private static async Task<string> LogsOfAsync(Func<Task> action)
         {
-            // Iperbooking takes its credentials in the query string, so no request url may reach the logs
-            var (structure, client) = await StructureWithUserAsync();
             var console = Console.Out;
             using var output = new StringWriter();
             Console.SetOut(TextWriter.Synchronized(output));
             try
             {
-                var response = await client.GetAsync("/api/v1/bookings?from=2023-06-01&to=2023-06-02");
-                response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+                await action();
             }
             finally
             {
                 Console.SetOut(console);
             }
+            return output.ToString();
+        }
+
+        [Fact]
+        public async Task Unexpected_errors_are_logged()
+        {
+            var (_, client) = await StructureWithUserAsync();
+
+            var logs = await LogsOfAsync(() => client.GetAsync("/api/v1/floors/12345"));
+
+            logs.Should().Contain("Unexpected error").And.Contain("System.InvalidOperationException: Sequence contains no elements");
+        }
+
+        [Fact]
+        public async Task Iperbooking_credentials_are_never_logged()
+        {
+            // Iperbooking takes its credentials in the query string, so no request url may reach the logs
+            var (structure, client) = await StructureWithUserAsync();
+
+            var logs = await LogsOfAsync(async () =>
+            {
+                var response = await client.GetAsync("/api/v1/bookings?from=2023-06-01&to=2023-06-02");
+                response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            });
 
             Iperbooking.Requests.Should().Contain(r => r.Query["password"] == structure.IperbookingPassword);
-            var logs = output.ToString();
             logs.Should().Contain("/api/v1/bookings", "requests to the API itself are logged");
             logs.Should().NotContain(structure.IperbookingPassword).And.NotContain(structure.IperbookingUsername).And.NotContain("iperbooking.test");
         }

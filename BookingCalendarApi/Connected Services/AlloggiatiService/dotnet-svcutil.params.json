@@ -1,0 +1,16 @@
+{
+  "providerId": "Microsoft.Tools.ServiceModel.Svcutil",
+  "version": "8.0.0",
+  "options": {
+    "inputs": [
+      "service.wsdl"
+    ],
+    "messageContract": true,
+    "namespaceMappings": [
+      "*, AlloggiatiService"
+    ],
+    "outputFile": "Reference.cs",
+    "targetFramework": "net8.0",
+    "typeReuseMode": "None"
+  }
+}

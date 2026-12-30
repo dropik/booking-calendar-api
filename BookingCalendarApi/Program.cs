@@ -134,7 +134,7 @@ builder.Services.AddTransient<IPoliceService, PoliceService>();
 builder.Services.AddTransient<IRoomsService, RoomsService>();
 builder.Services.AddTransient<IAssignedBookingComposer, AssignedBookingComposer>();
 builder.Services.AddTransient<IPoliceClient, PoliceClient>();
-builder.Services.AddTransient<IServiceSoap, ServiceSoapClient>();
+builder.Services.AddTransient<ServiceSoap, ServiceSoapClient>();
 builder.Services.AddTransient<IAssignedBookingWithGuestsProvider, AssignedBookingWithGuestsProvider>();
 builder.Services.AddTransient<EC59ServiceEndpoint, EC59ServiceEndpointClient>();
 builder.Services.AddTransient<IC59Client, C59Client>();

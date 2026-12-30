@@ -512,5 +512,33 @@
   "replace": "builder.HasKey(s => s.Id); builder.Property<int>(\"Forgotten\");",
   "tests": "MigrationsTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceEndpoints.cs",
+  "find": "https://alloggiatiweb.poliziadistato.it/service/service.asmx",
+  "replace": "https://example.test/",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceEndpoints.cs",
+  "find": "https://dtu.provincia.tn.it/c59service",
+  "replace": "https://example.test/",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Filters/ExceptionFilter.cs",
+  "find": "_logger.LogError(context.Exception, \"Unexpected error\");",
+  "replace": "",
+  "tests": "LoggingTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Connected Services/C59Service/Reference.cs",
+  "find": "[System.ServiceModel.FaultContractAttribute(typeof(C59Service.ParseException), Action=\"\", Name=\"ParseException\")]",
+  "replace": "",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

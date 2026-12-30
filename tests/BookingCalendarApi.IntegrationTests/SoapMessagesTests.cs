@@ -9,6 +9,8 @@ using BookingCalendarApi.Models.Clients.C59;
 
 using C59Service;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Police = BookingCalendarApi.Models.Clients.Police;
 
 namespace BookingCalendarApi.IntegrationTests
@@ -27,11 +29,14 @@ namespace BookingCalendarApi.IntegrationTests
 
         public SoapMessagesTests()
         {
-            var police = new ServiceSoapClient();
+            // created by the container, like in the application
+            var services = new ServiceCollection().AddTransient<ServiceSoapClient>().AddTransient<EC59ServiceEndpointClient>().BuildServiceProvider();
+
+            var police = services.GetRequiredService<ServiceSoapClient>();
             police.Endpoint.EndpointBehaviors.Add(_soap);
             _police = new PoliceClient(police);
 
-            var c59 = new EC59ServiceEndpointClient();
+            var c59 = services.GetRequiredService<EC59ServiceEndpointClient>();
             c59.Endpoint.EndpointBehaviors.Add(_soap);
             _c59 = new C59Client(c59);
         }
@@ -156,7 +161,6 @@ namespace BookingCalendarApi.IntegrationTests
             C59 = new Models.Clients.C59.C59WSPO
             {
                 DataMovimentazione = new DateTime(2023, 6, 10),
-                DataMovimentazioneSpecified = true,
                 EsercizioAperto = true,
                 TotaleArrivi = 3,
                 TotalePartenze = 1,
@@ -188,6 +192,19 @@ namespace BookingCalendarApi.IntegrationTests
             _soap.ResponseBody = @"<s:Fault xmlns:s=""http://schemas.xmlsoap.org/soap/envelope/""><faultcode>s:Server</faultcode><faultstring>Unparseable date</faultstring></s:Fault>";
 
             (await FluentActions.Awaiting(SendMovementsAsync).Should().ThrowAsync<FaultException>()).WithMessage("Unparseable date");
+        }
+
+        [Fact]
+        public async Task Istat_dates_it_can_not_parse_are_faults()
+        {
+            _soap.ResponseStatus = HttpStatusCode.InternalServerError;
+            _soap.ResponseBody = @"<s:Fault xmlns:s=""http://schemas.xmlsoap.org/soap/envelope/""><faultcode>s:Server</faultcode><faultstring>Unparseable date</faultstring>
+                <detail><n:ParseException xmlns:n=""http://movimentazione.manager.web.module.dtu.infotn.it/""><errorOffset>3</errorOffset><message>bad</message></n:ParseException></detail></s:Fault>";
+
+            var fault = (await FluentActions.Awaiting(SendMovementsAsync).Should().ThrowAsync<FaultException<ParseException>>()).Which;
+
+            fault.Message.Should().Be("Unparseable date");
+            fault.Detail.errorOffset.Should().Be(3);
         }
     }
 }

@@ -6,7 +6,7 @@ namespace BookingCalendarApi.Clients
 {
     public class PoliceClient : IPoliceClient
     {
-        private readonly AlloggiatiService.IServiceSoap _service;
+        private readonly AlloggiatiService.ServiceSoap _service;
 
         private static readonly JsonSerializerOptions _deepCopyOptions = new()
         {
@@ -14,7 +14,7 @@ namespace BookingCalendarApi.Clients
             IncludeFields = true,
         };
 
-        public PoliceClient(AlloggiatiService.IServiceSoap service)
+        public PoliceClient(AlloggiatiService.ServiceSoap service)
         {
             _service = service;
         }

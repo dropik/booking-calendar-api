@@ -696,12 +696,6 @@
  },
  {
   "file": "BookingCalendarApi.Services/IstatService.cs",
-  "find": "DataMovimentazioneSpecified = true,",
-  "replace": "DataMovimentazioneSpecified = false,",
-  "tests": "IstatServiceTests"
- },
- {
-  "file": "BookingCalendarApi.Services/IstatService.cs",
   "find": "EsercizioAperto = true,",
   "replace": "EsercizioAperto = false,",
   "tests": "IstatServiceTests"
