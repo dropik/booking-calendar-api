@@ -367,3 +367,15 @@ FodyWeavers.xsd
 
 # Stryker.NET mutation testing output
 StrykerOutput/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+*_override.tf
+backend.hcl
+crash*.log
