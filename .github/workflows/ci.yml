@@ -4,7 +4,8 @@ name: CI
 # release.yml then deploys the same package to prod.
 on:
   push:
-    branches: [ master ]
+    # TEMPORARY: delivery-pipeline deploys to dev too, to try the pipeline before it is merged
+    branches: [ master, delivery-pipeline ]
   pull_request:
 
 # the repository is public: pull requests of forks run with this token too
@@ -91,6 +92,8 @@ jobs:
   package:
     name: Package
     runs-on: ubuntu-latest
+    # TEMPORARY: AWS accepts only master, or a branch that the dev environment allows
+    environment: ${{ github.ref == 'refs/heads/delivery-pipeline' && 'dev' || '' }}
     permissions:
       contents: read
       # to sign in to AWS, which accepts only master: pull requests can not
