@@ -13,8 +13,6 @@ using C59Service;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Http;
 using Microsoft.IdentityModel.Tokens;
 
 using Serilog;
@@ -23,14 +21,13 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// the "Testing" environment is used by the integration tests, which provide their own configuration
-if (!builder.Environment.IsEnvironment("Testing"))
+// on AWS the secrets (DB:ConnectionString and JWT:Key) come from the Parameter Store, locally from user secrets
+var parameterPath = builder.Configuration["SSM_PARAMETER_PATH"];
+if (!string.IsNullOrEmpty(parameterPath))
 {
     builder.Configuration.AddSystemsManager(config =>
     {
-        string version = System.Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_VERSION") ?? "";
-        string stage = version.ToLower() == "$latest" ? "Dev" : "Prod";
-        config.Path = $"/booking-calendar/{stage}/";
+        config.Path = parameterPath;
         config.ReloadAfter = TimeSpan.FromMinutes(5);
         config.Optional = false;
     });
@@ -52,7 +49,7 @@ builder.Services.AddAuthentication(options =>
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 }).AddJwtBearer(options =>
 {
-    var key = Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]);
+    var key = Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!);
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -69,7 +66,7 @@ builder.Services.AddAuthentication(options =>
         {
             if (context.Exception.GetType() == typeof(SecurityTokenExpiredException))
             {
-                context.Response.Headers.Add("IS-TOKEN-EXPIRED", "true");
+                context.Response.Headers.Append("IS-TOKEN-EXPIRED", "true");
             }
             return Task.CompletedTask;
         },
@@ -83,7 +80,7 @@ builder.Services.AddCors(options =>
         policy =>
         {
             policy
-                .WithOrigins(builder.Configuration.GetValue<string>("FrontendUrl"))
+                .WithOrigins(builder.Configuration["FrontendUrl"]!)
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
@@ -109,7 +106,7 @@ builder.Services.AddDbContext<BookingCalendarContext>((options) =>
     )
 );
 
-// setting this factory for specyfing to use EF Core 6
+// runs the queries of the services with EF Core
 QueryWrapperFactory.Current = new EFCore6QueryWrapperFactory();
 
 // scoped services
@@ -118,9 +115,7 @@ builder.Services.AddScoped<IUserClaimsProvider, UserClaimsProvider>();
 builder.Services.AddHttpClient<IIperbooking, Iperbooking>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Iperbooking:BaseUrl"] ?? Iperbooking.DEFAULT_BASE_URL);
-});
-// Iperbooking takes its credentials in the query string and the default HttpClient logging writes whole urls
-builder.Services.RemoveAll<IHttpMessageHandlerBuilderFilter>();
+}).RemoveAllLoggers(); // its urls contain the credentials
 builder.Services.AddScoped<IAlloggiatiServiceSession, AlloggiatiServiceSession>();
 builder.Services.AddScoped<DataContext>();
 builder.Services.AddScoped<IStructureService, StructureService>();
@@ -154,6 +149,8 @@ builder.Host.UseSerilog((context, services, configuration) =>
 
 var app = builder.Build();
 
+RequiredSettings.Validate(app.Configuration);
+
 app.UseSerilogRequestLogging();
 
 app.UseCors("CorsPolicy");
@@ -169,6 +166,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// public: tells which version runs and whether it reaches the database, never why it does not
+app.MapGet("/health", async (BookingCalendarContext context, IConfiguration configuration, CancellationToken cancellationToken) =>
+{
+    var database = await context.Database.CanConnectAsync(cancellationToken);
+    return Results.Json(
+        new { commit = configuration["APP_COMMIT_SHA"] ?? "unknown", database = database ? "ok" : "fail" },
+        statusCode: database ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+}).ExcludeFromDescription();
 
 app.Run();
 

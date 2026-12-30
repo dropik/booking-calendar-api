@@ -150,7 +150,7 @@ namespace BookingCalendarApi.Services
 
             var passwordHasher = new PasswordHasher<string>();
             var verifyOldPasswordResult = passwordHasher.VerifyHashedPassword(username, user.PasswordHash, request.OldPassword);
-            if (verifyOldPasswordResult != PasswordVerificationResult.Success)
+            if (verifyOldPasswordResult == PasswordVerificationResult.Failed)
             {
                 throw new BookingCalendarException(BCError.AUTHENTICATION_ERROR, "Old password is not correct");
             }

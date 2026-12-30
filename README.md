@@ -8,32 +8,46 @@ MySQL database with room and color assignments,
 Police web service for publishing arrived people data, ISTAT web service for similar data publishing purpose.
 
 ## How to run?
-The API can run on both .NET Core and .NET Framework. If you chose to run on .NET Core set **BookingCalendarApi** as 
-startup project and make sure that Package Manager Console is set to work with **BookingCalendarApi.Repository.NETCore** 
-project for database operations. If instead you want to run on .NET Framework, the startup project must be 
-**BookingCalendarApi.NETFramework** as well as the project for Package Manager Console.
+You need the .NET 10 SDK and a MySQL 8 server.
 
-### Configure
-
-For running the API locally do the following steps:
-1. Set user secrets for database and other:
+1. Set the user secrets, in the `BookingCalendarApi` folder:
 ```
 dotnet user-secrets set "DB:ConnectionString" "Server=<mysql-server-address>; Database=<database-name>; Uid=<username>; Pwd=<password>"
-dotnet user-secrets set "JWT:Key" "<your JWT key>"
+dotnet user-secrets set "JWT:Key" "<your JWT key, at least 32 characters>"
 dotnet user-secrets set "JWT:Issuer" "<your JWT issuer>"
 dotnet user-secrets set "MasterPassword" "<password for master account>"
 ```
-2. Update database using PM console:
+2. Create or update the database, in the root folder. The tools read the connection string from the environment:
 ```
-Update-Database
-```
-Or via .NET CLI:
-```
-dotnet database update
+dotnet tool restore
+$env:DB__ConnectionString = "<the same connection string>"
+dotnet ef database update --project BookingCalendarApi.Repository.NETCore
 ```
 3. Run it:
 ```
-dotnet run
+dotnet run --project BookingCalendarApi
+```
+
+### Settings
+
+The API does not start when one of these is missing or invalid.
+
+| Setting | Meaning |
+|---|---|
+| `DB:ConnectionString` | MySQL connection string, secret |
+| `JWT:Key` | Key signing the access tokens, at least 32 bytes, secret |
+| `JWT:Issuer` | Issuer of the access tokens |
+| `FrontendUrl` | Origin allowed by CORS |
+| `ApiSettings:Environment` | `Production` sends data to the police and ISTAT, `Development` does not |
+
+Any of them can be an environment variable, with `__` in place of `:`. On AWS `SSM_PARAMETER_PATH` tells where in the
+Parameter Store the two secrets are, and `APP_COMMIT_SHA` which version `GET /health` reports. `MasterPassword` is needed
+only for creating a new database.
+
+### Changing the database
+
+```
+dotnet ef migrations add <Name> --project BookingCalendarApi.Repository.NETCore
 ```
 
 ### Further steps
@@ -45,9 +59,6 @@ your own structure, you can add a user for it by calling **POST api/v1/users** e
 provided. To configure those, from settings page in the app go to *Chiavi API* and configure all the required keys.
 
 ## Testing
-
-The tests cover the .NET Core stack (the .NET Framework projects share the same services and models). You need the
-.NET 6 SDK; the mutation testing tool additionally needs the .NET 8 runtime.
 
 ### Unit tests
 
@@ -87,6 +98,9 @@ dotnet stryker --config-file integration-host.json          # slow, uses the int
 dotnet stryker --config-file integration-repository.json    # slow, uses the integration tests
 ```
 
+On Windows Stryker may pick the MSBuild of a Visual Studio that does not know .NET 10 and fail to analyze the projects: add
+`--msbuild-path "C:/Program Files/dotnet/sdk/<version>/MSBuild.dll"`.
+
 The HTML reports end up in `stryker/StrykerOutput`. Mutants that cannot be killed because they do not change the
 behaviour are disabled in the code with a `// Stryker disable once <mutator> : <reason>` comment. The configurations
 also skip what cannot hold behaviour: plain request/response models (only their logic is mutated), swaps between
@@ -113,6 +127,12 @@ wire. After a deliberate change, record them again by running `SoapMessagesTests
 the difference: these services have no test environment to try it on.
 
 ## Changelog
+
+### v1.7.0
+- Migrated to .NET 10 and EF Core 10, removed support for .NET Framework.
+- Settings are validated at startup and can be given as environment variables.
+- Added health endpoint.
+- Added automated tests.
 
 ### v1.6.2
 - Configured stage selection in AWS environment.

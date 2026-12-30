@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -51,8 +50,7 @@ namespace BookingCalendarApi.Repository.NETCore.Migrations
                 table: "UserRefreshTokens",
                 type: "bigint",
                 nullable: false,
-                defaultValue: 0L)
-                .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn);
+                defaultValue: 0L); // becomes auto increment together with the primary key below
 
             migrationBuilder.AlterColumn<string>(
                 name: "Type",

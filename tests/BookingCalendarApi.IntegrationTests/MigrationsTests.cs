@@ -18,6 +18,14 @@ namespace BookingCalendarApi.IntegrationTests
         }
 
         [Fact]
+        public void Every_model_change_has_a_migration()
+        {
+            using var context = Fixture.CreateContext();
+
+            context.Database.HasPendingModelChanges().Should().BeFalse();
+        }
+
+        [Fact]
         public async Task Migrations_seed_the_master_structure_and_admin()
         {
             await using var context = Fixture.CreateContext();

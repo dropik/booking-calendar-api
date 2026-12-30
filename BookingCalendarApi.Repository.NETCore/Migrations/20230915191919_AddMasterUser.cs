@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
-using System.Reflection;
 
 #nullable disable
 
@@ -24,7 +23,7 @@ namespace BookingCalendarApi.Repository.NETCore.Migrations
                 values: new object[] { -1L, "Master Hotel" });
 
             var configuration = new ConfigurationBuilder()
-                .AddUserSecrets(Assembly.Load("BookingCalendarApi"))
+                .AddUserSecrets("67d4e5b9-fe21-41af-8eeb-a59a485a5764") // the ones of BookingCalendarApi
                 .AddEnvironmentVariables()
                 .Build();
             var password = configuration.GetSection("MasterPassword").Value;
