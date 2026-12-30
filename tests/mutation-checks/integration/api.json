@@ -240,8 +240,8 @@
   "skip": "trivially fatal: every repository query would throw, kept only to document it is covered by every test"
  },
  {
-  "file": "BookingCalendarApi/Program.cs",
-  "find": "client.BaseAddress = new Uri(builder.Configuration[\"Iperbooking:BaseUrl\"] ?? Iperbooking.DEFAULT_BASE_URL);",
+  "file": "BookingCalendarApi/Clients/ServiceClientsExtensions.cs",
+  "find": "client.BaseAddress = new Uri(configuration[\"Iperbooking:BaseUrl\"] ?? Iperbooking.DEFAULT_BASE_URL);",
   "replace": "client.BaseAddress = new Uri(Iperbooking.DEFAULT_BASE_URL);",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
@@ -444,7 +444,7 @@
   "project": "tests/BookingCalendarApi.IntegrationTests"
  },
  {
-  "file": "BookingCalendarApi/Program.cs",
+  "file": "BookingCalendarApi/Clients/ServiceClientsExtensions.cs",
   "find": ".RemoveAllLoggers()",
   "replace": "",
   "tests": "LoggingTests",
@@ -539,6 +539,118 @@
   "find": "[System.ServiceModel.FaultContractAttribute(typeof(C59Service.ParseException), Action=\"\", Name=\"ParseException\")]",
   "replace": "",
   "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": ": char.IsAsciiLetter(character) ? 'a'",
+  "replace": ": char.IsAsciiLetter(character) ? character",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "char.IsDigit(character) ? '9'",
+  "replace": "char.IsDigit(character) ? character",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "if (format.Length > MAX_FORMAT_LENGTH)",
+  "replace": "if (false)",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "formats.Count >= MAX_FORMATS",
+  "replace": "false",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "if (fields.Count == MAX_FIELDS)",
+  "replace": "if (false)",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "sentWords.Contains(word.Value) ||",
+  "replace": "",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "|| (word.Length >= 4 && sentText.Contains(word.Value, StringComparison.OrdinalIgnoreCase))",
+  "replace": "",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "? (path, \"null\", false)",
+  "replace": "? (path, \"\", true)",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ResponseSummary.cs",
+  "find": "\"esito\", \"status\"",
+  "replace": "\"esito\", \"firstName\", \"status\"",
+  "tests": "ResponseSummaryTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "await response.Content.LoadIntoBufferAsync(cancellationToken);",
+  "replace": "",
+  "tests": "ServiceCallLogTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "                throw;\n",
+  "replace": "                return new HttpResponseMessage();\n",
+  "tests": "ServiceCallLogTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "call.Unreadable = exception.GetType().Name;",
+  "replace": "throw;",
+  "tests": "ServiceCallLogTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "call.Fields = ResponseSummary.Of(body, SentValues(request, sent));",
+  "replace": "call.Fields = ResponseSummary.Of(body, Array.Empty<string>());",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "new ServiceCallLog(_service, _logger) { InnerHandler = network }",
+  "replace": "network",
+  "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "var type = exception.GetType().Name;",
+  "replace": "var type = exception.ToString();",
+  "tests": "ServiceCallLogTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Clients/ServiceCallLog.cs",
+  "find": "var watch = Stopwatch.StartNew();",
+  "replace": "var watch = Stopwatch.StartNew(); request.Headers.Add(\"X-Logged\", \"1\");",
+  "tests": "ServiceCallLogTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

@@ -48,6 +48,7 @@ namespace BookingCalendarApi.IntegrationTests
 
             Iperbooking.Requests.Should().Contain(r => r.Query["password"] == structure.IperbookingPassword);
             logs.Should().Contain("/api/v1/bookings", "requests to the API itself are logged");
+            logs.Should().Contain(@"""Service"":""Iperbooking"",""Operation"":""GetBookings.cfm""", "the calls are logged without their url");
             logs.Should().NotContain(structure.IperbookingPassword).And.NotContain(structure.IperbookingUsername).And.NotContain("iperbooking.test");
         }
     }

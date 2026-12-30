@@ -62,7 +62,19 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
             element.HasElements ? element.Elements().Select(Normalize) : element.Value);
 
         void IEndpointBehavior.AddBindingParameters(ServiceEndpoint endpoint, BindingParameterCollection bindingParameters)
-            => bindingParameters.Add(new Func<HttpClientHandler, HttpMessageHandler>(_ => this));
+        {
+            // what the application puts on top of the network stays, only the network is replaced
+            var application = bindingParameters.Remove<Func<HttpClientHandler, HttpMessageHandler>>();
+            bindingParameters.Add(new Func<HttpClientHandler, HttpMessageHandler>(network =>
+            {
+                if (application?.Invoke(network) is not DelegatingHandler handler)
+                {
+                    return this;
+                }
+                handler.InnerHandler = this;
+                return handler;
+            }));
+        }
 
         void IEndpointBehavior.ApplyClientBehavior(ServiceEndpoint endpoint, ClientRuntime clientRuntime) { }
         void IEndpointBehavior.ApplyDispatchBehavior(ServiceEndpoint endpoint, EndpointDispatcher endpointDispatcher) { }
