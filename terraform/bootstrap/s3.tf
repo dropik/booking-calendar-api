@@ -94,8 +94,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "ci_artifacts" {
 
   dynamic "rule" {
     for_each = {
-      expire-commits = local.commits_prefix
-      expire-plans   = local.plans_prefix
+      expire-commits          = local.commits_prefix
+      expire-plans            = local.plans_prefix
+      expire-frontend-commits = "${local.frontend_artifacts_prefix}${local.commits_prefix}"
+      expire-frontend-plans   = "${local.frontend_artifacts_prefix}${local.plans_prefix}"
     }
 
     content {

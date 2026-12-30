@@ -66,8 +66,9 @@ module "dev" {
     aws = aws.dev
   }
 
-  environment = "dev"
-  ci_role_arn = aws_iam_role.ci.arn
+  environment          = "dev"
+  ci_role_arn          = aws_iam_role.ci.arn
+  frontend_ci_role_arn = aws_iam_role.frontend_ci["ci"].arn
 }
 
 module "prod" {
@@ -77,6 +78,7 @@ module "prod" {
     aws = aws.prod
   }
 
-  environment = "prod"
-  ci_role_arn = aws_iam_role.ci_prod.arn
+  environment          = "prod"
+  ci_role_arn          = aws_iam_role.ci_prod.arn
+  frontend_ci_role_arn = aws_iam_role.frontend_ci["ci-prod"].arn
 }
