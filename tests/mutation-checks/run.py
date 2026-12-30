@@ -35,6 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PROJECT = "tests/BookingCalendarApi.UnitTests"
 FAILED_RE = re.compile(r"^\s+Failed (\S+?)(\(.*\))? \[", re.M)
+# a mutation can make a loop endless: it must run out of this memory (2 GB, in hexadecimal), not of that of the machine
+TEST_ENV = {**os.environ, "DOTNET_GCHeapHardLimit": "80000000"}
 COPY_IGNORE = shutil.ignore_patterns(".git", "bin", "obj", "StrykerOutput", "TestResults")
 
 
@@ -61,7 +63,7 @@ def run_tests(workdir, project, test_filter):
     result = subprocess.run(
         ["dotnet", "test", project, "--nologo", "--filter", f"FullyQualifiedName~{test_filter}",
          "--logger", "console;verbosity=normal"],
-        cwd=workdir, capture_output=True, text=True)
+        cwd=workdir, env=TEST_ENV, capture_output=True, text=True)
     return result.returncode, result.stdout + result.stderr
 
 
