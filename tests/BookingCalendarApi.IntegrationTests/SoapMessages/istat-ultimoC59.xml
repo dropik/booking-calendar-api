@@ -1,0 +1,9 @@
+<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/">
+  <Body>
+    <ultimoC59 xmlns="http://movimentazione.manager.web.module.dtu.infotn.it/">
+      <username xmlns="">user</username>
+      <password xmlns="">p&amp;ssword</password>
+      <struttura xmlns="">555</struttura>
+    </ultimoC59>
+  </Body>
+</Envelope>

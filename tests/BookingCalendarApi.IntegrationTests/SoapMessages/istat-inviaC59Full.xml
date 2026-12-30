@@ -1,0 +1,30 @@
+<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/">
+  <Body>
+    <inviaC59Full xmlns="http://movimentazione.manager.web.module.dtu.infotn.it/">
+      <username xmlns="">user</username>
+      <password xmlns="">p&amp;ssword</password>
+      <struttura xmlns="">555</struttura>
+      <c59 xmlns="">
+        <dataMovimentazione>2023-06-10T00:00:00</dataMovimentazione>
+        <esercizioAperto>true</esercizioAperto>
+        <movimenti>
+          <arrivi>2</arrivi>
+          <italia>true</italia>
+          <partenze>1</partenze>
+          <targa>RM</targa>
+        </movimenti>
+        <movimenti>
+          <arrivi>1</arrivi>
+          <italia>false</italia>
+          <partenze>0</partenze>
+          <targa>GERMANIA</targa>
+        </movimenti>
+        <totaleArrivi>3</totaleArrivi>
+        <totalePartenze>1</totalePartenze>
+        <totalePresenti>14</totalePresenti>
+        <unitaAbitativeDisponibili>11</unitaAbitativeDisponibili>
+        <unitaAbitativeOccupate>0</unitaAbitativeOccupate>
+      </c59>
+    </inviaC59Full>
+  </Body>
+</Envelope>

@@ -1,0 +1,9 @@
+<Envelope xmlns="http://www.w3.org/2003/05/soap-envelope">
+  <Body>
+    <Ricevuta xmlns="AlloggiatiService">
+      <Utente>user</Utente>
+      <token>the-token</token>
+      <Data>2023-06-10T00:00:00</Data>
+    </Ricevuta>
+  </Body>
+</Envelope>

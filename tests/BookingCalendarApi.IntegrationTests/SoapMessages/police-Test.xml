@@ -1,0 +1,12 @@
+<Envelope xmlns="http://www.w3.org/2003/05/soap-envelope">
+  <Body>
+    <Test xmlns="AlloggiatiService">
+      <Utente>user</Utente>
+      <token>the-token</token>
+      <ElencoSchedine>
+        <string>16ROSSI   MARIO  </string>
+        <string>17VERDI   LUIGI  </string>
+      </ElencoSchedine>
+    </Test>
+  </Body>
+</Envelope>
