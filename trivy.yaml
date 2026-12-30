@@ -1,0 +1,16 @@
+# used by ci.yml on every change and by trivy.yml every week
+severity:
+  - HIGH
+  - CRITICAL
+ignorefile: .trivyignore.yaml
+scan:
+  scanners:
+    - vuln
+    - misconfig
+    - secret
+  skip-dirs:
+    - "**/.terraform"
+    - "**/bin"
+    - "**/obj"
+vulnerability:
+  ignore-unfixed: true

@@ -1,0 +1,65 @@
+name: Trivy
+
+# Looks every week for problems published after the last change, on master and on the latest release, which can be older.
+# The log says only whether something was found: the findings are in the Security tab, visible to who can write here.
+# GitHub writes an email when it fails, and stops schedules after 60 days without commits: enable it again from the
+# Actions tab.
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: Find the versions
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.find.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: find
+        # versions older than the pipeline have no lock files to read
+        run: |
+          versions='[{"name":"current","ref":"'"$GITHUB_SHA"'"}]'
+          tag=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          if [ -n "$tag" ] && git cat-file -e "$tag:trivy.yaml" 2>/dev/null; then
+            versions=$(jq -c --arg tag "$tag" '. + [{name: "release", ref: $tag}]' <<<"$versions")
+          fi
+          echo "versions=$versions" | tee -a "$GITHUB_OUTPUT"
+
+  scan:
+    name: Scan (${{ matrix.version.name }})
+    needs: versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.version.ref }}
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          trivy-config: trivy.yaml
+          format: sarif
+          output: trivy.sarif
+          exit-code: "1"
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always()
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ matrix.version.name }}
+          ref: ${{ github.ref }}
+          sha: ${{ github.sha }}

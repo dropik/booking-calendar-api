@@ -995,6 +995,12 @@
           "System.ServiceModel.Http": "[10.1.0, )"
         }
       },
+      "bookingcalendarapi.migrator": {
+        "type": "Project",
+        "dependencies": {
+          "BookingCalendarApi.Repository.NETCore": "[1.0.0, )"
+        }
+      },
       "bookingcalendarapi.models": {
         "type": "Project",
         "dependencies": {
