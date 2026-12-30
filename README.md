@@ -180,8 +180,8 @@ git tag v1.7.0
 git push origin v1.7.0
 ```
 
-To go back to an older version, start the *Release* workflow by hand from the Actions tab, choosing its tag instead of
-`master`.
+To go back to an older version, open its *Release* run in the Actions tab and re-run the *Deploy to prod* job. GitHub allows
+that for 30 days. After that, start the *Release* workflow by hand, choosing the tag of the version instead of `master`.
 
 The repository is public, and so are the logs of the workflows. They hide the accounts, the database and the output of
 Terraform, which is kept in a private bucket. Do not print any of that in a new step.
