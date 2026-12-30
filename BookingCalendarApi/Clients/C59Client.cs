@@ -20,6 +20,7 @@ namespace BookingCalendarApi.Clients
             PropertyNameCaseInsensitive = true,
         };
 
+        // the date becomes a string here: ISTAT expects it as 2023-06-10T00:00:00, which is how JSON writes it
         public async Task InviaC59FullAsync(InviaC59FullRequest request)
         {
             await _service.inviaC59FullAsync(JsonSerializer.Deserialize<inviaC59Full>(JsonSerializer.Serialize(request, _deepCopyOptions), _deepCopyOptions));

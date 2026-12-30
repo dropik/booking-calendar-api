@@ -13,7 +13,6 @@ namespace BookingCalendarApi.Models.Clients.C59
     public class C59WSPO
     {
         public DateTime DataMovimentazione { get; set; }
-        public bool DataMovimentazioneSpecified { get; set; }
         public bool EsercizioAperto { get; set; }
         public MovimentoWSPO[] Movimenti { get; set; }
         public long TotaleArrivi { get; set; }

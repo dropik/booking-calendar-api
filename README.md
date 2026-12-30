@@ -126,12 +126,27 @@ all of the mutation testing weekly and on demand (`.github/workflows/mutation.ym
 wire. After a deliberate change, record them again by running `SoapMessagesTests` with `UPDATE_SOAP_MESSAGES=1` and review
 the difference: these services have no test environment to try it on.
 
+To refresh a client, replace `service.wsdl` in its folder under `BookingCalendarApi/Connected Services` with the current one
+of the service and generate it again, from the `BookingCalendarApi` folder:
+
+```
+dotnet tool restore
+dotnet svcutil --update "Connected Services/C59Service"
+```
+
+The tool also replaces packages in `BookingCalendarApi.csproj`: discard that change.
+
+The generated code must not be edited: addresses and transport security are set in `BookingCalendarApi/Clients/ServiceEndpoints.cs`.
+
 ## Changelog
 
 ### v1.7.0
 - Migrated to .NET 10 and EF Core 10, removed support for .NET Framework.
 - Settings are validated at startup and can be given as environment variables.
 - Added health endpoint.
+- Refreshed the web service clients of the police and ISTAT.
+- A guest without a valid birth date is reported by name when sending data to the police.
+- Unexpected errors are logged.
 - Added automated tests.
 
 ### v1.6.2

@@ -161,7 +161,6 @@ namespace BookingCalendarApi.Services
                     C59 = new C59WSPO()
                     {
                         DataMovimentazione = DateTime.ParseExact(movements.Date, "yyyy-MM-dd", null),
-                        DataMovimentazioneSpecified = true,
                         EsercizioAperto = true,
                         TotaleArrivi = totalArrived,
                         TotalePartenze = totalDepartured,

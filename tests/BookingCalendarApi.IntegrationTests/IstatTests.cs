@@ -76,8 +76,7 @@ namespace BookingCalendarApi.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
             sent.Should().NotBeNull();
             (sent!.username, sent.password, sent.struttura).Should().Be((structure.C59Username, structure.C59Password, structure.C59Struttura));
-            sent.c59.dataMovimentazione.Should().Be(new DateTime(2023, 6, 10));
-            sent.c59.dataMovimentazioneSpecified.Should().BeTrue();
+            sent.c59.dataMovimentazione.Should().Be("2023-06-10T00:00:00");
             sent.c59.esercizioAperto.Should().BeTrue();
             (sent.c59.totaleArrivi, sent.c59.totalePartenze, sent.c59.totalePresenti).Should().Be((3L, 1L, 14L));
             sent.c59.movimenti.Select(m => (m.targa, m.italia, m.arrivi, m.partenze)).Should().Equal(("RM", true, 2L, 1L), ("GERMANIA", false, 1L, 0L));

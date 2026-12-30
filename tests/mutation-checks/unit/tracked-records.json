@@ -444,5 +444,17 @@
   "find": "case Gender.Female: return \"2\";",
   "replace": "case Gender.Female: return \"1\";",
   "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "DateTime.TryParseExact(guest.BirthDate, \"yyyyMMdd\", CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthDate)",
+  "replace": "DateTime.TryParse(guest.BirthDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthDate)",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": ": throw new BookingCalendarException(BCError.MISSING_ORIGIN_DATA, $\"Birth date of {guest.FirstName} {guest.LastName} is missing or not valid\")",
+  "replace": ": default",
+  "tests": "TrackedRecordsComposerTests"
  }
 ]

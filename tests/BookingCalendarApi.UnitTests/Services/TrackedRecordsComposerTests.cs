@@ -1,3 +1,4 @@
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Iperbooking.Bookings;
 using GuestModel = BookingCalendarApi.Models.Iperbooking.Guests.Guest;
 using BookingCalendarApi.Services;
@@ -95,6 +96,19 @@ namespace BookingCalendarApi.UnitTests.Services
                 "16", "10/06/2023", "03", "ROSSI", "MARIO", "1", "15/01/1980",
                 Rome.ToString(), "RM", Italy, Italy, "IDENT", "AB123", Rome.ToString()));
             records[0].Should().HaveLength(168);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("1980-01-15")]
+        [InlineData("19801315")]
+        public void Guest_without_a_valid_birth_date_is_reported_by_name(string? birthDate)
+        {
+            var act = () => Compose(Block("20230610", "20230613", Italian(birthDate: birthDate!)));
+
+            act.Should().Throw<BookingCalendarException>().WithMessage("Birth date of Mario Rossi is missing or not valid")
+                .Which.ErrorCode.Should().Be(BCError.MISSING_ORIGIN_DATA);
         }
 
         [Fact]

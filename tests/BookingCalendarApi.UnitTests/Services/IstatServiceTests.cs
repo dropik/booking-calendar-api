@@ -150,7 +150,6 @@ namespace BookingCalendarApi.UnitTests.Services
             (sent!.Username, sent.Password, sent.Struttura).Should().Be(("c59-user", "c59-pwd", 555L));
             var c59 = sent.C59;
             c59.DataMovimentazione.Should().Be(new DateTime(2023, 6, 10));
-            c59.DataMovimentazioneSpecified.Should().BeTrue();
             c59.EsercizioAperto.Should().BeTrue();
             (c59.TotaleArrivi, c59.TotalePartenze, c59.TotalePresenti).Should().Be((3L, 3L, 12L));
             (c59.UnitaAbitativeDisponibili, c59.UnitaAbitativeOccupate).Should().Be((11L, 0L));

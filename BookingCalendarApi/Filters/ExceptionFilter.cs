@@ -13,6 +13,13 @@ namespace BookingCalendarApi.Filters
 
         private class ExceptionFilterImpl : IExceptionFilter
         {
+            private readonly ILogger<ExceptionFilter> _logger;
+
+            public ExceptionFilterImpl(ILogger<ExceptionFilter> logger)
+            {
+                _logger = logger;
+            }
+
             public void OnException(ExceptionContext context)
             {
                 context.HttpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
@@ -26,6 +33,10 @@ namespace BookingCalendarApi.Filters
                 {
                     context.HttpContext.Response.StatusCode = (int)bcException.GetStatusCode();
                     context.Result = new ObjectResult(new { bcException.ErrorCode, bcException.Message });
+                }
+                else
+                {
+                    _logger.LogError(context.Exception, "Unexpected error");
                 }
             }
         }

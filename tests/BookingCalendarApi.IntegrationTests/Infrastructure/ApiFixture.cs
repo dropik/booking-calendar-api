@@ -41,7 +41,7 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
         private readonly Dictionary<ApiEnvironment, WebApplicationFactory<Program>> _factories = new();
 
         public string ConnectionString { get; private set; } = "";
-        public IServiceSoap PoliceService { get; } = Substitute.For<IServiceSoap>();
+        public ServiceSoap PoliceService { get; } = Substitute.For<ServiceSoap>();
         public EC59ServiceEndpoint IstatService { get; } = Substitute.For<EC59ServiceEndpoint>();
         public FakeIperbooking Iperbooking { get; } = new();
 
@@ -113,7 +113,7 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
                     }));
                     builder.ConfigureTestServices(services =>
                     {
-                        services.RemoveAll<IServiceSoap>();
+                        services.RemoveAll<ServiceSoap>();
                         services.AddSingleton(PoliceService);
                         services.RemoveAll<EC59ServiceEndpoint>();
                         services.AddSingleton(IstatService);
