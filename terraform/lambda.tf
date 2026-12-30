@@ -85,8 +85,6 @@ resource "aws_iam_role_policy" "runtime" {
         Resource = "${aws_cloudwatch_log_group.api.arn}:*"
       },
       {
-        # The aws/ssm key lets every principal of the account decrypt through SSM, so no KMS
-        # permission is needed.
         Sid    = "ReadConfiguration"
         Effect = "Allow"
         Action = [
@@ -98,6 +96,18 @@ resource "aws_iam_role_policy" "runtime" {
           "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter/${local.prefix}",
           "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter/${local.prefix}/*",
         ]
+      },
+      {
+        # The secrets are encrypted with the aws/ssm key, whose ID is not known here.
+        Sid      = "DecryptConfiguration"
+        Effect   = "Allow"
+        Action   = "kms:Decrypt"
+        Resource = "arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com"
+          }
+        }
       },
     ]
   })

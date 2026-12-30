@@ -37,6 +37,18 @@ resource "aws_iam_policy" "runtime_boundary" {
           "${local.parameters_arn}/*",
         ]
       },
+      {
+        # The secrets are encrypted with the aws/ssm key, whose ID is not known here.
+        Sid      = "DecryptConfiguration"
+        Effect   = "Allow"
+        Action   = "kms:Decrypt"
+        Resource = "arn:aws:kms:${local.region}:${local.account_id}:key/*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "ssm.${local.region}.amazonaws.com"
+          }
+        }
+      },
     ]
   })
 }
