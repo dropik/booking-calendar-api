@@ -273,7 +273,8 @@
   "find": "app.UseAuthentication();",
   "replace": "",
   "tests": "BookingCalendarApi.IntegrationTests",
-  "project": "tests/BookingCalendarApi.IntegrationTests"
+  "project": "tests/BookingCalendarApi.IntegrationTests",
+  "skip": "equivalent: ASP.NET Core adds the authentication middleware itself when the application does not"
  },
  {
   "file": "BookingCalendarApi.Repository.NETCore/Migrations/20230915191919_AddMasterUser.cs",
