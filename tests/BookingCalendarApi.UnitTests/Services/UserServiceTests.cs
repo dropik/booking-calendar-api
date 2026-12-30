@@ -184,6 +184,17 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         [Fact]
+        public async Task UpdatePassword_accepts_password_hashes_of_older_versions()
+        {
+            _repository.Seed(new User { Id = 12, StructureId = 4, Username = "legacy@hotel.it", PasswordHash = LegacyPassword.Hash });
+            var service = new UserService(TestPrincipals.Provider("legacy@hotel.it", 4), _repository, _iperbooking);
+
+            await service.UpdatePassword(new UpdatePasswordRequest { OldPassword = LegacyPassword.Password, NewPassword = "new-secret" });
+
+            Verifies(StoredUser("legacy@hotel.it"), "new-secret").Should().BeTrue();
+        }
+
+        [Fact]
         public async Task UpdatePassword_with_wrong_old_password_throws_and_keeps_the_password()
         {
             var act = () => _service.UpdatePassword(new UpdatePasswordRequest { OldPassword = "wrong", NewPassword = "new-secret" });

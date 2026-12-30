@@ -98,7 +98,7 @@ namespace BookingCalendarApi.IntegrationTests
 
             ShouldBeSentToPolice("Test");
             response.Body.TestResult.Esito.Should().BeTrue();
-            response.Body.Result.Dettaglio.Select(d => (d.Esito, d.ErroreDettaglio)).Should().Equal((true, null), (false, "Data errata"));
+            response.Body.Result.Dettaglio.Select(d => (d.Esito, d.ErroreDettaglio)).Should().Equal((true, null!), (false, "Data errata"));
         }
 
         [Fact]

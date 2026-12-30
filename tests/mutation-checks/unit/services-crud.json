@@ -7,8 +7,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/AuthService.cs",
-  "find": "if (passwordVerificationResult != PasswordVerificationResult.Success)",
-  "replace": "if (passwordVerificationResult == PasswordVerificationResult.Failed && false)",
+  "find": "if (passwordVerificationResult == PasswordVerificationResult.Failed)",
+  "replace": "if (false)",
   "tests": "AuthServiceTests"
  },
  {
@@ -321,7 +321,7 @@
  },
  {
   "file": "BookingCalendarApi.Services/UserService.cs",
-  "find": "if (verifyOldPasswordResult != PasswordVerificationResult.Success)",
+  "find": "if (verifyOldPasswordResult == PasswordVerificationResult.Failed)",
   "replace": "if (false)",
   "tests": "UserServiceTests"
  },
@@ -698,5 +698,17 @@
   "find": "BCError.MISSING_ORIGIN_DATA",
   "replace": "BCError.NOT_FOUND",
   "tests": "RoomsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AuthService.cs",
+  "find": "passwordVerificationResult == PasswordVerificationResult.Failed",
+  "replace": "passwordVerificationResult != PasswordVerificationResult.Success",
+  "tests": "AuthServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/UserService.cs",
+  "find": "verifyOldPasswordResult == PasswordVerificationResult.Failed",
+  "replace": "verifyOldPasswordResult != PasswordVerificationResult.Success",
+  "tests": "UserServiceTests"
  }
 ]

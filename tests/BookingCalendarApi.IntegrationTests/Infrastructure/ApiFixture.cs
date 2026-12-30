@@ -50,12 +50,12 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
             var external = System.Environment.GetEnvironmentVariable("TEST_MYSQL_CONNECTION_STRING");
             if (!string.IsNullOrEmpty(external))
             {
-                var builder = new MySqlConnectionStringBuilder(external) { Database = $"booking_calendar_tests_{Guid.NewGuid():N}" };
+                var builder = new MySqlConnectionStringBuilder(external) { Database = $"bca_tests_{Guid.NewGuid():N}" };
                 ConnectionString = builder.ConnectionString;
             }
             else
             {
-                _container = new MySqlBuilder().WithImage("mysql:8.0").WithUsername("root").WithPassword("root").Build();
+                _container = new MySqlBuilder("mysql:8.0").WithUsername("root").WithPassword("root").Build();
                 await _container.StartAsync();
                 ConnectionString = new MySqlConnectionStringBuilder(_container.GetConnectionString()) { Database = "booking_calendar_tests" }.ConnectionString;
             }
@@ -102,7 +102,7 @@ namespace BookingCalendarApi.IntegrationTests.Infrastructure
                 factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
                 {
                     builder.UseEnvironment("Testing");
-                    builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string>
+                    builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["DB:ConnectionString"] = ConnectionString,
                         ["JWT:Key"] = JwtKey,

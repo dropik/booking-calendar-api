@@ -29,7 +29,7 @@ namespace BookingCalendarApi.IntegrationTests
             Iperbooking.Requests.Should().Contain(r => r.Query["password"] == structure.IperbookingPassword);
             var logs = output.ToString();
             logs.Should().Contain("/api/v1/bookings", "requests to the API itself are logged");
-            logs.Should().NotContain(structure.IperbookingPassword).And.NotContain(structure.IperbookingUsername);
+            logs.Should().NotContain(structure.IperbookingPassword).And.NotContain(structure.IperbookingUsername).And.NotContain("iperbooking.test");
         }
     }
 }

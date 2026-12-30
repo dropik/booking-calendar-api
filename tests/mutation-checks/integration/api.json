@@ -184,13 +184,6 @@
  },
  {
   "file": "BookingCalendarApi/Program.cs",
-  "find": "if (!builder.Environment.IsEnvironment(\"Testing\"))",
-  "replace": "if (true)",
-  "tests": "BookingCalendarApi.IntegrationTests",
-  "project": "tests/BookingCalendarApi.IntegrationTests"
- },
- {
-  "file": "BookingCalendarApi/Program.cs",
   "find": "ValidateIssuer = true,",
   "replace": "ValidateIssuer = false,",
   "tests": "BookingCalendarApi.IntegrationTests",
@@ -212,14 +205,14 @@
  },
  {
   "file": "BookingCalendarApi/Program.cs",
-  "find": "context.Response.Headers.Add(\"IS-TOKEN-EXPIRED\", \"true\");",
+  "find": "context.Response.Headers.Append(\"IS-TOKEN-EXPIRED\", \"true\");",
   "replace": "",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  },
  {
   "file": "BookingCalendarApi/Program.cs",
-  "find": ".WithOrigins(builder.Configuration.GetValue<string>(\"FrontendUrl\"))",
+  "find": ".WithOrigins(builder.Configuration[\"FrontendUrl\"]!)",
   "replace": ".AllowAnyOrigin()",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
@@ -452,7 +445,7 @@
  },
  {
   "file": "BookingCalendarApi/Program.cs",
-  "find": "builder.Services.RemoveAll<IHttpMessageHandlerBuilderFilter>();",
+  "find": ".RemoveAllLoggers()",
   "replace": "",
   "tests": "LoggingTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
@@ -476,6 +469,48 @@
   "find": "await _service.inviaC59FullAsync(",
   "replace": "_ = _service.inviaC59FullAsync(",
   "tests": "SoapMessagesTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Program.cs",
+  "find": "RequiredSettings.Validate(app.Configuration);",
+  "replace": "",
+  "tests": "HostTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Program.cs",
+  "find": "database ? \"ok\" : \"fail\"",
+  "replace": "\"ok\"",
+  "tests": "HostTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Program.cs",
+  "find": "configuration[\"APP_COMMIT_SHA\"] ?? \"unknown\"",
+  "replace": "\"unknown\"",
+  "tests": "HostTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/RequiredSettings.cs",
+  "find": "MIN_JWT_KEY_BYTES = 32",
+  "replace": "MIN_JWT_KEY_BYTES = 31",
+  "tests": "HostTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/RequiredSettings.cs",
+  "find": "UriKind.Absolute",
+  "replace": "UriKind.RelativeOrAbsolute",
+  "tests": "HostTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi.Repository.NETCore/Configurations/StructureConfiguration.cs",
+  "find": "builder.HasKey(s => s.Id);",
+  "replace": "builder.HasKey(s => s.Id); builder.Property<int>(\"Forgotten\");",
+  "tests": "MigrationsTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

@@ -39,7 +39,8 @@ namespace BookingCalendarApi.Services
 
             var passwordHasher = new PasswordHasher<string>();
             var passwordVerificationResult = passwordHasher.VerifyHashedPassword(request.Username, user.PasswordHash, request.Password);
-            if (passwordVerificationResult != PasswordVerificationResult.Success)
+            // SuccessRehashNeeded: the password is correct, its hash was made by an older version
+            if (passwordVerificationResult == PasswordVerificationResult.Failed)
             {
                 return null;
             }

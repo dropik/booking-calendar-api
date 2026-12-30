@@ -103,6 +103,18 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         [Fact]
+        public async Task Login_accepts_password_hashes_of_older_versions()
+        {
+            _repository.Seed(new User { Username = "legacy@hotel.it", PasswordHash = LegacyPassword.Hash, StructureId = 9 });
+
+            var accepted = await _service.GetToken(new TokenRequest { Username = "legacy@hotel.it", Password = LegacyPassword.Password });
+            var refused = await _service.GetToken(new TokenRequest { Username = "legacy@hotel.it", Password = "wrong" });
+
+            accepted.Should().NotBeNull();
+            refused.Should().BeNull();
+        }
+
+        [Fact]
         public async Task Login_as_admin_adds_the_admin_role()
         {
             var response = await _service.GetToken(new TokenRequest { Username = "admin@hotel.it", Password = "admin-secret" });
