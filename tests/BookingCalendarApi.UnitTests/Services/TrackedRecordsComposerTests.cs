@@ -1,3 +1,4 @@
+using BookingCalendarApi.Models.AlloggiatiService;
 using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Iperbooking.Bookings;
 using GuestModel = BookingCalendarApi.Models.Iperbooking.Guests.Guest;
@@ -148,12 +149,115 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         [Fact]
-        public void Document_city_takes_precedence_over_document_country()
+        public void Issuer_of_an_italian_document_is_its_town()
         {
             var guest = German();
             guest.DocCity = "Milano";
+            guest.DocCountry = "IT";
 
             Compose(Block("20230610", "20230611", guest)).Single().Should().EndWith(Milan.ToString());
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void Issuer_is_the_town_when_the_country_of_the_document_is_missing(string? country)
+        {
+            var guest = German();
+            guest.DocCity = "Milano";
+            guest.DocCountry = country;
+
+            Compose(Block("20230610", "20230611", guest)).Single().Should().EndWith(Milan.ToString());
+        }
+
+        [Theory]
+        [InlineData("DE", "Berlin", Germany)]
+        [InlineData("DE", "Milano", Germany)]
+        [InlineData("DE", "", Germany)]
+        [InlineData("DE", null, Germany)]
+        [InlineData("IT", "", Italy)]
+        [InlineData("IT", "  ", Italy)]
+        [InlineData("IT", "Milano", Milan)]
+        public void Issuer_is_right_with_the_real_list_of_places(string country, string? city, long expected)
+        {
+            // it finds the most similar place for any text, also for that of a foreign town
+            var dataContext = new DataContext();
+            dataContext.Places.AddRange(new[]
+            {
+                new Place { Codice = Milan, Descrizione = "MILANO", Provincia = "MI" },
+                new Place { Codice = 401001156, Descrizione = "RE", Provincia = "TO" },
+                new Place { Codice = 100000409, Descrizione = "BENIN", Provincia = "ES" },
+            });
+            var guest = German();
+            guest.DocCountry = country;
+            guest.DocCity = city;
+
+            new TrackedRecordsComposer(_nations, new PlaceConverter(dataContext))
+                .Compose(new[] { Block("20230610", "20230611", guest) }).Single().Should().EndWith(expected.ToString());
+        }
+
+        private TrackedRecordsReport Report(params GuestModel[] guests) => _composer.Report(new[] { Block("20230610", "20230613", guests) });
+
+        [Fact]
+        public void Report_has_the_composed_records_with_their_guests()
+        {
+            var child = Minor();
+            var father = Italian();
+
+            var report = Report(child, father);
+
+            report.Records.Select(r => r.Guest).Should().Equal(father, child);
+            report.Records.Select(r => r.Record.Name).Should().Equal("MARIO", "LUCA");
+            report.Records.Select(r => r.Booking.BookingNumber).Should().Equal(1, 1);
+            report.Records.Select(r => r.Line).Should().Equal(Compose(Block("20230610", "20230613", child, father)));
+            report.LeftOut.Should().BeEmpty();
+        }
+
+        [Theory]
+        [InlineData("IT", null, "RM", LeftOutReason.MissingBirthPlace)]
+        [InlineData("IT", "Roma", "ROMA", LeftOutReason.MissingBirthProvince)]
+        [InlineData("IT", "Roma", null, LeftOutReason.MissingBirthProvince)]
+        [InlineData(null, "Roma", "RM", LeftOutReason.MissingBirthCountry)]
+        public void Report_tells_why_a_guest_born_in_italy_is_left_out(string? country, string? city, string? province, string reason)
+        {
+            var guest = Italian();
+            (guest.BirthCountry, guest.BirthCity, guest.BirthCounty) = (country, city, province);
+
+            var report = Report(guest, German());
+
+            report.Records.Should().ContainSingle().Which.Record.Name.Should().Be("ANNA");
+            var leftOut = report.LeftOut.Should().ContainSingle().Subject;
+            (leftOut.Guest, leftOut.Booking.BookingNumber, leftOut.Reason, leftOut.Error).Should().Be((guest, 1L, reason, (BookingCalendarException?)null));
+        }
+
+        [Fact]
+        public void Report_leaves_out_the_guests_of_a_booking_without_a_possible_head()
+        {
+            var guests = new[] { Minor(firstName: "Luca"), Minor(firstName: "Eva") };
+
+            var report = Report(guests);
+
+            report.Records.Should().BeEmpty();
+            report.LeftOut.Select(g => (g.Guest, g.Booking.BookingNumber, g.Reason)).Should().Equal(
+                (guests[0], 1L, LeftOutReason.NoHead), (guests[1], 1L, LeftOutReason.NoHead));
+        }
+
+        [Fact]
+        public void Report_tells_which_guests_stop_the_sending()
+        {
+            _nations.GetCodeByIso("??").Returns<long>(_ => throw new BookingCalendarException(BCError.MISSING_NATION, "unknown"));
+            var noBirthDate = Italian(birthDate: "");
+            var unknownNation = German();
+            unknownNation.Citizenship = "??";
+            var longStay = German(firstName: "Eva");
+
+            var report = _composer.Report(new[] { Block("20230610", "20230613", noBirthDate, unknownNation, Italian()), Block("20230610", "20230801", longStay) });
+
+            report.Records.Should().ContainSingle();
+            report.LeftOut.Select(g => (g.Guest, g.Reason)).Should().Equal(
+                (noBirthDate, LeftOutReason.InvalidBirthDate), (unknownNation, LeftOutReason.UnknownNation), (longStay, LeftOutReason.StayTooLong));
+            report.LeftOut.Should().OnlyContain(g => g.Error != null && g.Booking.BookingNumber == 1);
         }
 
         [Fact]

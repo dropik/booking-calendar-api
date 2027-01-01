@@ -30,9 +30,9 @@ namespace BookingCalendarApi.Controllers
         }
 
         [HttpGet("by-name")]
-        public async Task<ActionResult<List<ShortBookingResponse>>> GetByName([FromQuery] string from, [FromQuery] string to, [FromQuery] string? name)
+        public async Task<ActionResult<List<ShortBookingResponse>>> GetByName([FromQuery] string from, [FromQuery] string to, [FromQuery] string? name, [FromQuery] bool includeGuests = false)
         {
-            return Ok(await _service.GetByName(from, to, name));
+            return Ok(await _service.GetByName(from, to, name, includeGuests));
         }
     }
 }

@@ -21,5 +21,6 @@
         public const int MISSING_NATION = 104;
         public const int ROOMS_COLLISION = 105;
         public const int INVALID_ISTAT_MOVEMENTS = 106;
+        public const int POLICE_RECORDS_CHANGED = 107;
     }
 }

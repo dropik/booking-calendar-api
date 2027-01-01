@@ -8,5 +8,8 @@ namespace BookingCalendarApi.Services
     public interface IAssignedBookingWithGuestsProvider
     {
         Task<List<AssignedBooking<Guest>>> Get(string from, string to = null, bool exactPeriod = true);
+
+        /// <summary>All the bookings of a date, also with rooms not assigned and guests without a name.</summary>
+        Task<List<AssignedBooking<Guest>>> GetComplete(string date);
     }
 }

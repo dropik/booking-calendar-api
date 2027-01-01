@@ -15,6 +15,19 @@ namespace BookingCalendarApi.Services
 
         public long? GetPlaceCodeByDescription(string description)
         {
+            var levenshtein = new Fastenshtein.Levenshtein(Format(description));
+
+            var foundPlaceEntry = _places
+                .Select(place => new { Place = place, Distance = levenshtein.DistanceFrom(place.Descrizione) })
+                .OrderBy(comparison => comparison.Distance)
+                .First().Place;
+
+            return foundPlaceEntry?.Codice;
+        }
+
+        /// <summary>Writes a place as the list of the police does.</summary>
+        public static string Format(string description)
+        {
             var formattedDescriptionQuery = description
                 .Select(c =>
                 {
@@ -38,14 +51,7 @@ namespace BookingCalendarApi.Services
                 formattedDescription += c;
             }
 
-            var levenshtein = new Fastenshtein.Levenshtein(formattedDescription);
-
-            var foundPlaceEntry = _places
-                .Select(place => new { Place = place, Distance = levenshtein.DistanceFrom(place.Descrizione) })
-                .OrderBy(comparison => comparison.Distance)
-                .First().Place;
-
-            return foundPlaceEntry?.Codice;
+            return formattedDescription;
         }
     }
 }

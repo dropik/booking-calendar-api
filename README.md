@@ -199,6 +199,11 @@ Terraform, which is kept in a private bucket. Do not print any of that in a new 
 - Calls to the external services are logged with their duration, outcome and format of the answer, without personal data.
 - Added automated tests.
 - Added the colour of the structure, from which the app makes its palette.
+- Bookings can be searched also by the name of their guests.
+- The guests of a stay come with their sex, citizenship and document.
+- Added a preview of the data for the police: each record as it is sent, and the guests that are left out with the reason.
+- When the police refuses some records, the answer tells which ones. Nothing is sent when the data changed after the preview.
+- The issuer of a foreign document sent to the police is its country. An Italian or any other place with a similar name was sent when Iperbooking had the town.
 
 ### v1.6.2
 - Configured stage selection in AWS environment.

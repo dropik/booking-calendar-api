@@ -316,7 +316,7 @@
   "file": "BookingCalendarApi.Services/AssignedBookingExtensions.cs",
   "find": ".Where(booking => booking.Rooms.Any());",
   "replace": ";",
-  "occurrence": 2,
+  "occurrence": 3,
   "tests": "AssignedBookingExtensionsTests"
  },
  {
@@ -468,5 +468,47 @@
   "find": "            source\n            .Select(",
   "replace": "            source.Where(booking => booking.Rooms.Any())\n            .Select(",
   "tests": "AssignedBookingComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "Sex = guest.Gender.ToString(),",
+  "replace": "",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "Citizenship = guest.Citizenship,",
+  "replace": "",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "guest.DocType != Guest.DocumentType.XX ? guest.DocType.ToString() : null",
+  "replace": "guest.DocType.ToString()",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "guest.DocType != Guest.DocumentType.XX ? guest.DocType.ToString() : null",
+  "replace": "null",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "DocNumber = guest.DocNumber,",
+  "replace": "",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "DocCountry = guest.DocCountry,",
+  "replace": "",
+  "tests": "ClientExtensionsTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/ClientExtensions.cs",
+  "find": "DocCity = guest.DocCity\n",
+  "replace": "",
+  "tests": "ClientExtensionsTests"
  }
 ]

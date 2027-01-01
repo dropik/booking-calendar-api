@@ -103,6 +103,34 @@ namespace BookingCalendarApi.IntegrationTests
         }
 
         [Fact]
+        public async Task Bookings_can_be_searched_by_guest()
+        {
+            var (client, _) = await SetUpAsync();
+
+            var with = await ReadJsonAsync(await client.GetAsync("/api/v1/bookings/by-name?from=2023-06-01&to=2023-06-30&name=luca&includeGuests=true"));
+            var without = await ReadJsonAsync(await client.GetAsync("/api/v1/bookings/by-name?from=2023-06-01&to=2023-06-30&name=luca"));
+
+            with.AsArray().Should().ContainSingle();
+            with[0]!["id"]!.GetValue<string>().Should().Be("42");
+            with[0]!["matchedGuests"]!.AsArray().Select(g => g!.GetValue<string>()).Should().Equal("Luca Rossi");
+            without.AsArray().Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task Documents_come_only_with_the_guests_of_a_stay()
+        {
+            var (client, _) = await SetUpAsync();
+            Iperbooking.Reservations[0].Guests[0].DocNumber = "AB123";
+
+            var byTile = await client.GetStringAsync($"/api/v1/clients/by-tile?bookingId=42&tileId={MarioTile}");
+            var byQuery = await client.GetStringAsync("/api/v1/clients/by-query?query=rossi&from=2023-06-01&to=2023-06-30");
+            var byName = await client.GetStringAsync("/api/v1/bookings/by-name?from=2023-06-01&to=2023-06-30&name=rossi&includeGuests=true");
+
+            byTile.Should().Contain("AB123");
+            (byQuery + byName).Should().NotContain("AB123");
+        }
+
+        [Fact]
         public async Task Clients_can_be_searched_by_name_and_by_tile()
         {
             var (client, _) = await SetUpAsync();

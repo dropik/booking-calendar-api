@@ -119,6 +119,47 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         [Fact]
+        public async Task GetByName_finds_also_bookings_by_their_guests_when_asked()
+        {
+            var unrelated = Booking(44, "Anna", "Neri", BookingStatus.New, Room(4, "20230612", "20230613"));
+            _iperbooking.GetBookings("2023-06-10", "2023-06-20", false).Returns(new List<Booking> { MarioRossi(), LuigiVerdi(), unrelated });
+            _iperbooking.GetGuests("42,43,44").Returns(Guests(
+                Reservation(42, Guest("1", 1, "Mario", "Rossi"), Guest("2", 1, "Eva", "Rossi")),
+                Reservation(43, Guest("3", 3, "Rosa", "Rossini"), Guest("4", 3, "Luigi", "Verdi")),
+                Reservation(44, Guest("5", 4, "Anna", "Neri"))));
+
+            var result = await _service.GetByName("2023-06-10", "2023-06-20", "rossi", includeGuests: true);
+
+            result.Select(b => b.Id).Should().Equal("42", "43");
+            result[0].MatchedGuests.Should().Equal("Mario Rossi", "Eva Rossi");
+            result[1].MatchedGuests.Should().Equal("Rosa Rossini");
+        }
+
+        [Fact]
+        public async Task GetByName_keeps_a_booking_found_by_its_own_name_only()
+        {
+            _iperbooking.GetBookings("2023-06-10", "2023-06-20", false).Returns(new List<Booking> { MarioRossi() });
+            _iperbooking.GetGuests("42").Returns(Guests(Reservation(42, Guest("1", 1, "Anna", "Neri"))));
+
+            var result = await _service.GetByName("2023-06-10", "2023-06-20", "mario", includeGuests: true);
+
+            result.Should().ContainSingle().Which.MatchedGuests.Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData("2023-06-10", "2023-06-20", "rossi", false)]
+        [InlineData("2023-06-10", "2023-06-20", "", true)]
+        [InlineData("2024-06-10", "2024-06-20", "rossi", true)]
+        public async Task GetByName_asks_for_guests_only_when_needed(string from, string to, string name, bool includeGuests)
+        {
+            _iperbooking.GetBookings(from, to, false).Returns(new List<Booking> { MarioRossi() });
+
+            await _service.GetByName(from, to, name, includeGuests);
+
+            await _iperbooking.DidNotReceiveWithAnyArgs().GetGuests(default!);
+        }
+
+        [Fact]
         public async Task GetByPeriod_returns_bookings_with_colors_assignments_and_guest_counts()
         {
             var farAway = Booking(45, Room(5, "20230801", "20230802"));

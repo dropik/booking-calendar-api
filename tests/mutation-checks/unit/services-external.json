@@ -264,31 +264,27 @@
  },
  {
   "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
-  "find": "if (!result.Esito)",
-  "replace": "if (false)",
-  "tests": "AlloggiatiServiceSessionTests",
-  "occurrence": 1
+  "find": "ThrowIfRefused(data, response.Body.Result, sent: false);",
+  "replace": "",
+  "tests": "AlloggiatiServiceSessionTests"
  },
  {
   "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
-  "find": "if (!result.Esito)",
-  "replace": "if (false)",
-  "tests": "AlloggiatiServiceSessionTests",
-  "occurrence": 2
+  "find": "ThrowIfRefused(data, response.Body.Result, sent: true);",
+  "replace": "",
+  "tests": "AlloggiatiServiceSessionTests"
  },
  {
   "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
-  "find": "BCError.POLICE_SERVICE_ERROR, result.ErroreDettaglio",
-  "replace": "BCError.POLICE_SERVICE_ERROR, \"\"",
-  "tests": "AlloggiatiServiceSessionTests",
-  "occurrence": 1
+  "find": ".Where(detail => !detail.Esito)\n",
+  "replace": ".Where(detail => !detail.Esito).Take(1)\n",
+  "tests": "AlloggiatiServiceSessionTests"
  },
  {
   "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
-  "find": "BCError.POLICE_SERVICE_ERROR, result.ErroreDettaglio",
-  "replace": "BCError.POLICE_SERVICE_ERROR, \"\"",
-  "tests": "AlloggiatiServiceSessionTests",
-  "occurrence": 2
+  "find": "Message = detail.ErroreDettaglio",
+  "replace": "Message = \"\"",
+  "tests": "AlloggiatiServiceSessionTests"
  },
  {
   "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
@@ -860,8 +856,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/PoliceService.cs",
-  "find": "await _session.Open();\n            var records = await ComposeRecords(request.Date);\n            await _session.SendData(records, true);\n        }",
-  "replace": "var records = await ComposeRecords(request.Date);\n            await _session.SendData(records, true);\n        }",
+  "find": "await _session.Open();\n            var records = await ComposeRecords(request);\n            await _session.SendData(records, true);\n        }",
+  "replace": "var records = await ComposeRecords(request);\n            await _session.SendData(records, true);\n        }",
   "tests": "PoliceServiceTests"
  },
  {
@@ -890,8 +886,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/PoliceService.cs",
-  "find": "await _session.Open();\n            var records = await ComposeRecords(request.Date);\n            await _session.SendData(records, true);        // test",
-  "replace": "var records = await ComposeRecords(request.Date);\n            await _session.SendData(records, true);        // test",
+  "find": "await _session.Open();\n            var records = await ComposeRecords(request);\n            await _session.SendData(records, true);        // test",
+  "replace": "var records = await ComposeRecords(request);\n            await _session.SendData(records, true);        // test",
   "tests": "PoliceServiceTests"
  },
  {
@@ -933,14 +929,14 @@
  },
  {
   "file": "BookingCalendarApi.Services/PoliceService.cs",
-  "find": ".SelectByArrival(DateTime.ParseExact(date, \"yyyy-MM-dd\", null))",
+  "find": ".SelectByArrival(DateTime.ParseExact(request.Date, \"yyyy-MM-dd\", null))",
   "replace": "",
   "tests": "PoliceServiceTests"
  },
  {
   "file": "BookingCalendarApi.Services/PoliceService.cs",
-  "find": "var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(date);",
-  "replace": "var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(date, date);",
+  "find": "var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(request.Date);",
+  "replace": "var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(request.Date, request.Date);",
   "tests": "PoliceServiceTests"
  },
  {
@@ -981,8 +977,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
-  "find": ".ExcludeNotAssigned();\n",
-  "replace": ";\n",
+  "find": "                .ExcludeNotAssigned()\n",
+  "replace": "",
   "tests": "AssignedBookingWithGuestsProviderTests"
  },
  {
@@ -1035,20 +1031,314 @@
  },
  {
   "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
-  "find": ".Where(guest => guest.FirstName != \"\")",
+  "find": "                .ExcludeNotNamed()\n",
   "replace": "",
   "tests": "AssignedBookingWithGuestsProviderTests"
  },
  {
-  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
+  "file": "BookingCalendarApi.Services/AssignedBookingExtensions.cs",
   "find": ".Where(room => room.Guests.Any())",
   "replace": "",
   "tests": "AssignedBookingWithGuestsProviderTests"
  },
  {
-  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
-  "find": ".Where(booking => booking.Rooms.Any())",
-  "replace": "",
+  "file": "BookingCalendarApi.Services/AssignedBookingExtensions.cs",
+  "find": "                    .ToList()\n            })\n            .Where(booking => booking.Rooms.Any());\n\n        public static IEnumerable<AssignedBooking<TGuest>> SelectByArrival",
+  "replace": "                    .ToList()\n            });\n\n        public static IEnumerable<AssignedBooking<TGuest>> SelectByArrival",
   "tests": "AssignedBookingWithGuestsProviderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
+  "find": "Line = data.ElementAtOrDefault(index)",
+  "replace": "Line = data.First()",
+  "tests": "AlloggiatiServiceSessionTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AlloggiatiServiceSession.cs",
+  "find": "new PoliceRecordsException(refused, sent)",
+  "replace": "new PoliceRecordsException(refused, !sent)",
+  "tests": "AlloggiatiServiceSessionTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceService.cs",
+  "find": "request.Lines != null && !request.Lines.SequenceEqual(records)",
+  "replace": "false",
+  "tests": "PoliceServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceService.cs",
+  "find": "request.Lines != null && !request.Lines.SequenceEqual(records)",
+  "replace": "request.Lines != null",
+  "tests": "PoliceServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceService.cs",
+  "find": "await _session.Open();\n            await LoadCodes();",
+  "replace": "await LoadCodes();",
+  "tests": "PoliceServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceService.cs",
+  "find": "await _session.Open();\n            await LoadCodes();",
+  "replace": "await _session.Open();",
+  "tests": "PoliceServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceService.cs",
+  "find": ".SelectByArrival(DateTime.ParseExact(date, \"yyyy-MM-dd\", null))\n",
+  "replace": ".SelectByArrival(DateTime.ParseExact(date, \"yyyy-MM-dd\", null).AddDays(1))\n",
+  "tests": "PoliceServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
+  "find": "if (!bookings.Any())",
+  "replace": "if (false)",
+  "tests": "AssignedBookingWithGuestsProviderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
+  "find": "GetAssignedBookings(date, nextDate, true)",
+  "replace": "GetAssignedBookings(date, date, true)",
+  "tests": "AssignedBookingWithGuestsProviderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
+  "find": "GetAssignedBookings(date, nextDate, true)",
+  "replace": "GetAssignedBookings(date, nextDate, false)",
+  "tests": "AssignedBookingWithGuestsProviderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/AssignedBookingWithGuestsProvider.cs",
+  "find": "guests[booking.Booking.BookingNumber].SelectMany",
+  "replace": "guests[0].SelectMany",
+  "tests": "AssignedBookingWithGuestsProviderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 0, 2)",
+  "replace": "Cut(line, 0, 1)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 2, 10)",
+  "replace": "Cut(line, 2, 9)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 12, 2)",
+  "replace": "Cut(line, 13, 1)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 14, 50)",
+  "replace": "Cut(line, 14, 51)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 64, 30)",
+  "replace": "Cut(line, 64, 31)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 94, 1)",
+  "replace": "Cut(line, 95, 1)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 95, 10)",
+  "replace": "Cut(line, 94, 10)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 105, 9)",
+  "replace": "Cut(line, 104, 9)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 114, 2)",
+  "replace": "Cut(line, 115, 2)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 116, 9)",
+  "replace": "Cut(line, 125, 9)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 125, 9)",
+  "replace": "Cut(line, 116, 9)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 134, 5)",
+  "replace": "Cut(line, 134, 4)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 139, 20)",
+  "replace": "Cut(line, 139, 19)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Cut(line, 159, 9)",
+  "replace": "Cut(line, 158, 9)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "return value != \"\" ? value : null;",
+  "replace": "return value;",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": " && !IsSamePlace(guest.BirthCity, response.PlaceOfBirth)",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "(guest.DocCountry ?? \"IT\") == \"IT\" && ",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "(guest.DocCountry ?? \"IT\") == \"IT\"",
+  "replace": "guest.DocCountry == \"IT\"",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "!IsSamePlace(guest.DocCity, response.DocIssuer)",
+  "replace": "true",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "if (guest.Citizenship == null)",
+  "replace": "if (false)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "guest.DocType == Guest.DocumentType.XX && ",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "guest.DocType == Guest.DocumentType.XX && !string.IsNullOrWhiteSpace(guest.DocNumber)",
+  "replace": "guest.DocType == Guest.DocumentType.XX",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "name.ToLowerInvariant()",
+  "replace": "name",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": ".Where(char.IsLetter)",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "bookings.ExcludeNotAssigned().ExcludeNotNamed()",
+  "replace": "bookings.ExcludeNotNamed()",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "bookings.ExcludeNotAssigned().ExcludeNotNamed()",
+  "replace": "bookings.ExcludeNotAssigned()",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": ".Where(room => room.RoomId == null)",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": ".Where(room => room.RoomId != null)",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": ".SelectMany(room => room.Guests).Where(guest => guest.FirstName != \"\")",
+  "replace": ".SelectMany(room => room.Guests)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "GetPersons(booking.Booking, room) - room.Guests",
+  "replace": "room.Guests.Count - room.Guests",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "Math.Max(room.Guests.Count, booking",
+  "replace": "Math.Min(room.Guests.Count, booking",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": ".Where(booking => booking.Count > 0)",
+  "replace": "",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "group.Any(guest => guest.Error != null)",
+  "replace": "false",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "guest.Booking, guest.Reason }",
+  "replace": "guest.Booking, guest.Reason, guest.Guest }",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "?.Descrizione ?? GetNation(code).Name",
+  "replace": "?.Descrizione",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "nation.Code.ToString() == code)?.Description",
+  "replace": "nation.Code.ToString() == code)?.Description ?? code",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "if ((expected ?? \"\").Trim() != (sent ?? \"\"))",
+  "replace": "if (expected != sent)",
+  "tests": "PoliceRecordsReaderTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/PoliceRecordsReader.cs",
+  "find": "if ((expected ?? \"\").Trim() != (sent ?? \"\"))",
+  "replace": "if (false)",
+  "tests": "PoliceRecordsReaderTests"
  }
 ]

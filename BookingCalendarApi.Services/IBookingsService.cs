@@ -8,6 +8,6 @@ namespace BookingCalendarApi.Services
     {
         Task<List<BookingResponse<uint>>> GetByPeriod(string from, string to);
         Task<BookingResponse<List<ClientResponse>>> Get(string id, string from);
-        Task<List<ShortBookingResponse>> GetByName(string from, string to, string name);
+        Task<List<ShortBookingResponse>> GetByName(string from, string to, string name, bool includeGuests = false);
     }
 }

@@ -47,7 +47,13 @@ namespace BookingCalendarApi.Services
                     {
                         StateOfBirth = guest.BirthCountry,
                         PlaceOfBirth = guest.BirthCity,
-                        ProvinceOfBirth = guest.BirthCounty
+                        ProvinceOfBirth = guest.BirthCounty,
+                        Sex = guest.Gender.ToString(),
+                        Citizenship = guest.Citizenship,
+                        DocType = guest.DocType != Guest.DocumentType.XX ? guest.DocType.ToString() : null,
+                        DocNumber = guest.DocNumber,
+                        DocCountry = guest.DocCountry,
+                        DocCity = guest.DocCity
                     }
                 );
         }
