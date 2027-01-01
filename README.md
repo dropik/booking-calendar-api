@@ -198,6 +198,7 @@ Terraform, which is kept in a private bucket. Do not print any of that in a new 
 - Deployed by a pipeline to separate development and production accounts, managed with Terraform.
 - Calls to the external services are logged with their duration, outcome and format of the answer, without personal data.
 - Added automated tests.
+- Added the colour of the structure, from which the app makes its palette.
 
 ### v1.6.2
 - Configured stage selection in AWS environment.

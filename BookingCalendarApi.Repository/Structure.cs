@@ -7,6 +7,9 @@
         public long Id { get; set; }
         public string Name { get; set; } = "";
 
+        /// <summary>Colour the palette of the app is made from, as #RRGGBB. Null means the default one.</summary>
+        public string ThemeColor { get; set; }
+
         // Iperbooking credentials
         public string IperbookingHotel { get; set; } = "";
         public string IperbookingUsername { get; set; } = "";

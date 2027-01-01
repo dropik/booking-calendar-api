@@ -1,3 +1,4 @@
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Requests;
 using BookingCalendarApi.Repository;
 using BookingCalendarApi.Services;
@@ -74,6 +75,39 @@ namespace BookingCalendarApi.UnitTests.Services
             stored.C59Password.Should().Be("cp2");
             stored.C59Struttura.Should().Be(777);
             _repository.Stored<Structure>().Single(s => s.Id == 1).IperbookingHotel.Should().Be("x");
+        }
+
+        [Theory]
+        [InlineData("#A43944", "#A43944")]
+        [InlineData("#a43f0b", "#A43F0B")]
+        [InlineData(null, null)]
+        public async Task UpdateTheme_stores_the_color_on_the_current_structure(string? color, string? stored)
+        {
+            _repository.Seed(new Structure { Id = 3, Name = "Coloured", ThemeColor = "#123456" });
+            var service = new StructureService(TestPrincipals.Provider("luigi@hotel.it", 3), _repository);
+
+            await service.UpdateTheme(new UpdateThemeRequest { Color = color });
+
+            _repository.Stored<Structure>().Single(s => s.Id == 3).ThemeColor.Should().Be(stored);
+            _repository.Stored<Structure>().Single(s => s.Id == 2).ThemeColor.Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("A43944")]
+        [InlineData("#A4394")]
+        [InlineData("#A439440")]
+        [InlineData("#A4394G")]
+        [InlineData("#A43944\n")]
+        [InlineData(" #A43944")]
+        [InlineData("red")]
+        public async Task UpdateTheme_refuses_anything_but_a_hex_color(string color)
+        {
+            var act = () => _service.UpdateTheme(new UpdateThemeRequest { Color = color });
+
+            (await act.Should().ThrowAsync<BookingCalendarException>()).WithMessage("Color must have the format #RRGGBB")
+                .Which.ErrorCode.Should().Be(BCError.INVALID_PARAMETER);
+            _repository.Stored<Structure>().Single(s => s.Id == 2).ThemeColor.Should().BeNull();
         }
 
         private StructureService FreshService() => new(TestPrincipals.Provider("mario@hotel.it", 2), _repository);

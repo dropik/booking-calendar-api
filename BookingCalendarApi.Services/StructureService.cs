@@ -1,4 +1,5 @@
 ﻿using BookingCalendarApi.Models.Configurations;
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Iperbooking;
 using BookingCalendarApi.Models.Requests;
 using BookingCalendarApi.Models.Responses;
@@ -6,12 +7,15 @@ using BookingCalendarApi.Repository;
 using BookingCalendarApi.Repository.Extensions;
 
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace BookingCalendarApi.Services
 {
     public class StructureService : IStructureService
     {
+        private static readonly Regex ColorFormat = new Regex(@"^#[0-9A-Fa-f]{6}\z");
+
         private readonly IUserClaimsProvider _claimsProvider;
         private readonly IRepository _repository;
 
@@ -60,6 +64,22 @@ namespace BookingCalendarApi.Services
             CurrentStructure.C59Struttura = request.C59Struttura;
             CurrentStructure.C59Username = request.C59Username;
             CurrentStructure.C59Password = request.C59Password;
+
+            // Stryker disable once Statement : the structure is tracked, its changes are saved anyway
+            _repository.Update(CurrentStructure);
+            await _repository.SaveChangesAsync();
+        }
+
+        public async Task UpdateTheme(UpdateThemeRequest request)
+        {
+            if (request.Color != null && !ColorFormat.IsMatch(request.Color))
+            {
+                throw new BookingCalendarException(BCError.INVALID_PARAMETER, "Color must have the format #RRGGBB");
+            }
+
+            await LoadCurrentStructure();
+
+            CurrentStructure.ThemeColor = request.Color?.ToUpperInvariant();
 
             // Stryker disable once Statement : the structure is tracked, its changes are saved anyway
             _repository.Update(CurrentStructure);

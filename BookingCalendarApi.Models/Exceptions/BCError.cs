@@ -11,6 +11,7 @@
         public const int DUPLICATE_DATA = 5;
         public const int AUTHENTICATION_ERROR = 6;
         public const int PARAMETER_REQUIRED = 7;
+        public const int INVALID_PARAMETER = 8;
 
         // domain errors
         public const int MAX_STAY_EXCEEDED = 100;
