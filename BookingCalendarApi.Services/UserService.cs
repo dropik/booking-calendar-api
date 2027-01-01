@@ -81,6 +81,7 @@ namespace BookingCalendarApi.Services
             var structureId = long.Parse(_userClaimsProvider.User.Claims.FirstOrDefault(c => c.Type == JWT.STRUCTURE_CLAIM)?.Value ?? "0");
             var structure = await _repository.Structures.SingleAsync(s => s.Id == structureId);
             result.Structure = structure.Name;
+            result.ThemeColor = structure.ThemeColor;
 
             try
             {

@@ -1699,6 +1699,10 @@ namespace BookingCalendarApi.Repository.NETCore.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("ThemeColor")
+                        .HasMaxLength(7)
+                        .HasColumnType("varchar(7)");
+
                     b.HasKey("Id");
 
                     b.ToTable("Structures");

@@ -30,5 +30,12 @@ namespace BookingCalendarApi.Controllers
             await _service.UpdateApiKeys(request);
             return Ok();
         }
+
+        [HttpPatch("current/theme")]
+        public async Task<IActionResult> UpdateTheme([FromBody] UpdateThemeRequest request)
+        {
+            await _service.UpdateTheme(request);
+            return Ok();
+        }
     }
 }

@@ -20,7 +20,7 @@ namespace BookingCalendarApi.UnitTests.Services
         public UserServiceTests()
         {
             _repository.Seed(new Structure { Id = 3, Name = "Hotel Tre" });
-            _repository.Seed(new Structure { Id = 4, Name = "Hotel Quattro" });
+            _repository.Seed(new Structure { Id = 4, Name = "Hotel Quattro", ThemeColor = "#A43944" });
             _repository.Seed(new User { Id = 10, StructureId = 4, Username = "mario@hotel.it", VisibleName = "Mario", PasswordHash = Hash("mario@hotel.it", "old-secret") });
             _repository.Seed(new User { Id = 11, StructureId = 3, Username = "luigi@hotel.it", VisibleName = "Luigi" });
             _iperbooking.GetRoomRates().Returns(new List<RoomRateRoom>());
@@ -102,6 +102,7 @@ namespace BookingCalendarApi.UnitTests.Services
             response.Username.Should().Be("mario@hotel.it");
             response.VisibleName.Should().Be("Mario");
             response.Structure.Should().Be("Hotel Quattro");
+            response.ThemeColor.Should().Be("#A43944");
             response.RoomTypes.Select(t => (t.Name, t.MinOccupancy, t.MaxOccupancy)).Should().Equal(("Doppia", 1u, 2u), ("Singola", 1u, 1u));
             response.RoomRates.Select(r => r.RateId).Should().Equal("D1", "D2", "D3", "S1");
         }

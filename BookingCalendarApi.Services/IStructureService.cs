@@ -11,5 +11,6 @@ namespace BookingCalendarApi.Services
         Task<Models.C59Service.Credentials> GetC59Credentials();
         Task<APIKeysResponse> GetApiKeys();
         Task UpdateApiKeys(UpdateAPIKeysRequest request);
+        Task UpdateTheme(UpdateThemeRequest request);
     }
 }

@@ -10,5 +10,6 @@
         public const int MAX_TOKEN_LENGTH = 512;
         public const int MAX_CODE_LENGTH = 16;
         public const int MAX_PASSWORD_LENGTH = 32;
+        public const int COLOR_LENGTH = 7;
     }
 }

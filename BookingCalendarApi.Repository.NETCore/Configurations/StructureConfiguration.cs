@@ -10,6 +10,7 @@ namespace BookingCalendarApi.Repository.Configurations
         {
             builder.HasKey(s => s.Id);
             builder.Property(s => s.Name).IsRequired().HasMaxLength(PropertyDefaults.MAX_NAME_LENGTH);
+            builder.Property(s => s.ThemeColor).IsRequired(false).HasMaxLength(PropertyDefaults.COLOR_LENGTH);
 
             builder.Property(s => s.IperbookingHotel).IsRequired(false).HasMaxLength(PropertyDefaults.MAX_CODE_LENGTH);
             builder.Property(s => s.IperbookingUsername).IsRequired(false).HasMaxLength(PropertyDefaults.MAX_NAME_LENGTH);

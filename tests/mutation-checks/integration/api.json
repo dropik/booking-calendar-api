@@ -695,5 +695,12 @@
   "replace": "if (connection.Database.Length > 100)",
   "tests": "DatabaseMigratorTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Controllers/StructuresController.cs",
+  "find": "await _service.UpdateTheme(request);",
+  "replace": "await Task.CompletedTask;",
+  "tests": "BookingCalendarApi.IntegrationTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

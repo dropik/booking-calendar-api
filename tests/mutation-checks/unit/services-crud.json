@@ -479,7 +479,8 @@
   "file": "BookingCalendarApi.Services/StructureService.cs",
   "find": "_repository.Update(CurrentStructure);\n            await _repository.SaveChangesAsync();",
   "replace": "",
-  "tests": "StructureServiceTests"
+  "tests": "StructureServiceTests",
+  "occurrence": 1
  },
  {
   "file": "BookingCalendarApi.Services/StructureService.cs",
@@ -710,5 +711,48 @@
   "find": "verifyOldPasswordResult == PasswordVerificationResult.Failed",
   "replace": "verifyOldPasswordResult != PasswordVerificationResult.Success",
   "tests": "UserServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "request.Color != null && ",
+  "replace": "",
+  "tests": "StructureServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "!ColorFormat.IsMatch(request.Color)",
+  "replace": "false",
+  "tests": "StructureServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "{6}\\z",
+  "replace": "{6}$",
+  "tests": "StructureServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "@\"^#",
+  "replace": "@\"#",
+  "tests": "StructureServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "request.Color?.ToUpperInvariant()",
+  "replace": "request.Color",
+  "tests": "StructureServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/UserService.cs",
+  "find": "result.ThemeColor = structure.ThemeColor;",
+  "replace": "",
+  "tests": "UserServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/StructureService.cs",
+  "find": "_repository.Update(CurrentStructure);\n            await _repository.SaveChangesAsync();",
+  "replace": "",
+  "tests": "StructureServiceTests",
+  "occurrence": 2
  }
 ]

@@ -10,8 +10,6 @@ namespace BookingCalendarApi.IntegrationTests
 {
     public class DatabaseMigratorTests : ApiTest, IAsyncLifetime
     {
-        private const string LAST = "20261230072458_EFCore10Snapshot";
-
         private readonly MySqlConnectionStringBuilder _database;
 
         public DatabaseMigratorTests(ApiFixture fixture) : base(fixture)
@@ -55,13 +53,20 @@ namespace BookingCalendarApi.IntegrationTests
         [Fact]
         public async Task Pending_migrations_are_applied()
         {
-            var before = await HistoryAsync($"DELETE FROM __EFMigrationsHistory WHERE MigrationId = '{LAST}'");
+            // the migration is really run, so here the tables are needed too
+            await using var context = new BookingCalendarContext(new DbContextOptionsBuilder<BookingCalendarContext>()
+                .UseMySql(_database.ConnectionString, new MySqlServerVersion(new Version(8, 0, 29)))
+                .Options);
+            var all = context.Database.GetMigrations().ToList();
+            await context.Database.EnsureDeletedAsync();
+            await context.Database.MigrateAsync(all[^2]);
+            (await HistoryAsync()).Should().Equal(all.SkipLast(1));
 
             var (exitCode, output) = await MigrateAsync();
 
             exitCode.Should().Be(0, output);
-            output.Should().Contain($"Applying: {LAST}").And.EndWith("Migrated.");
-            (await HistoryAsync()).Should().Equal(before.Append(LAST));
+            output.Should().Contain($"Applying: {all[^1]}").And.EndWith("Migrated.");
+            (await HistoryAsync()).Should().Equal(all);
         }
 
         [Fact]
