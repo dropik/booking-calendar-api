@@ -72,12 +72,17 @@ def run_tests(workdir, project, test_filter):
     return result.returncode, result.stdout + result.stderr
 
 
-def list_tests(project, test_filters):
+def list_tests(project):
     result = subprocess.run(["dotnet", "test", project, "--nologo", "--list-tests"],
                             cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-    names = [line.strip() for line in result.stdout.splitlines() if line.startswith("    ")]
+    return [line.strip() for line in result.stdout.splitlines() if line.startswith("    ")]
+
+
+def unproved(tests, failed, filters, whole):
+    """The tests that never failed. Left out are those that a mutation which was not run may prove."""
     # same "contains" semantics as the FullyQualifiedName~ filter used to run them
-    return {method_of(n) for n in names if any(f in n for f in test_filters)}
+    return sorted({method_of(t) for t in tests
+                   if any(f in t for f in whole) and not any(f in t for f in filters - whole)} - failed)
 
 
 def load(text, stem):
@@ -168,7 +173,7 @@ def main():
         print(f"{len(mutations)} mutations apply cleanly")
         return 0
 
-    whole = {(m["project"], m["tests"]) for m in mutations}
+    groups = whole = {(m["project"], m["tests"]) for m in mutations}
     if args.since:
         total = len(mutations)
         mutations, whole = select_changed(mutations, args.specs, args.since)
@@ -232,16 +237,9 @@ def main():
         exit_code = 1
         print(f"\n{len(survived)} mutation(s) not killed: {', '.join(m['id'] for m in survived)}")
 
-    by_project = {}
-    for mutation, _, failed in results:
-        # a part of the mutations can not tell that a test never fails
-        if (mutation["project"], mutation["tests"]) not in whole:
-            continue
-        entry = by_project.setdefault(mutation["project"], (set(), set()))
-        entry[0].add(mutation["tests"])
-        entry[1].update(failed)
-    for project, (filters, failed) in by_project.items():
-        never_failed = sorted(list_tests(project, filters) - failed)
+    for project in sorted({project for project, _ in whole}):
+        failed = {name for mutation, _, names in results if mutation["project"] == project for name in names}
+        never_failed = unproved(list_tests(project), failed, {f for p, f in groups if p == project}, {f for p, f in whole if p == project})
         if never_failed:
             exit_code = 1
             print(f"\nTests in {project} never failed under any mutation:\n  " + "\n  ".join(never_failed))
