@@ -34,10 +34,10 @@ jobs:
           global-json-file: global.json
       - run: dotnet test tests/BookingCalendarApi.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults/unit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: unit-coverage
           path: TestResults/unit/**/coverage.cobertura.xml
+          if-no-files-found: error
 
   integration:
     name: Integration tests
@@ -52,10 +52,55 @@ jobs:
       # MySQL 8 is started by Testcontainers through the runner's Docker
       - run: dotnet test tests/BookingCalendarApi.IntegrationTests --collect:"XPlat Code Coverage" --results-directory TestResults/integration
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: integration-coverage
           path: TestResults/integration/**/coverage.cobertura.xml
+          if-no-files-found: error
+
+  # of the tests above, without running them again
+  coverage:
+    name: Coverage
+    needs: [ unit, integration ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "*-coverage"
+          path: TestResults
+      # fails below 95% of the lines or 90% of the branches
+      - run: .github/scripts/coverage.sh TestResults coverage
+      - name: Show it in the summary
+        if: always()
+        run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage
+          path: coverage
+
+  # Repeats only what the change touches. On master mutation.yml runs by itself: the next deploy would have to wait for it here.
+  mutation:
+    name: Mutation
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/mutation.yml
+
+  # one name for all the parts, so that the rules of the branch do not have to list them
+  mutation-tests:
+    name: Mutation tests
+    needs: mutation
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.mutation.result }}
 
   terraform:
     name: Terraform
@@ -126,7 +171,7 @@ jobs:
   deploy-dev:
     name: Deploy to dev
     if: github.event_name == 'push'
-    needs: [ unit, integration, terraform, trivy, package ]
+    needs: [ unit, integration, coverage, terraform, trivy, package ]
     permissions:
       contents: read
       id-token: write

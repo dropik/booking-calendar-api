@@ -367,6 +367,11 @@ FodyWeavers.xsd
 
 # Stryker.NET mutation testing output
 StrykerOutput/
+stryker/results/
+
+# joined coverage of the tests
+/TestResults/
+/coverage/
 
 # Terraform
 .terraform/

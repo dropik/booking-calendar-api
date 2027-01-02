@@ -18,7 +18,12 @@ Spec files are JSON lists of objects:
 An optional "project" key overrides the test project (defaults to the unit tests).
 A mutation with a "skip" key (the reason, e.g. an equivalent mutant) is documented but not run.
 
-Usage: tests/mutation-checks/run.py [--workers N] [--check] spec.json [spec.json ...]
+With --since <commit> only what the changes since that commit can affect is run:
+  - the mutations of a changed file, and the mutations that were added;
+  - all the mutations of a test class when its file changed, or when one of them was changed or removed.
+It does not see a change in the code that a mutated file uses, in what the tests share or in the packages.
+
+Usage: tests/mutation-checks/run.py [--workers N] [--check] [--since COMMIT] spec.json [spec.json ...]
 """
 import argparse
 import json
@@ -63,16 +68,79 @@ def run_tests(workdir, project, test_filter):
     result = subprocess.run(
         ["dotnet", "test", project, "--nologo", "--filter", f"FullyQualifiedName~{test_filter}",
          "--logger", "console;verbosity=normal"],
-        cwd=workdir, env=TEST_ENV, capture_output=True, text=True)
+        cwd=workdir, env=TEST_ENV, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return result.returncode, result.stdout + result.stderr
 
 
-def list_tests(project, test_filters):
+def list_tests(project):
     result = subprocess.run(["dotnet", "test", project, "--nologo", "--list-tests"],
-                            cwd=ROOT, capture_output=True, text=True, check=True)
-    names = [line.strip() for line in result.stdout.splitlines() if line.startswith("    ")]
+                            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+    return [line.strip() for line in result.stdout.splitlines() if line.startswith("    ")]
+
+
+def unproved(tests, failed, filters, whole):
+    """The tests that never failed. Left out are those that a mutation which was not run may prove."""
     # same "contains" semantics as the FullyQualifiedName~ filter used to run them
-    return {method_of(n) for n in names if any(f in n for f in test_filters)}
+    return sorted({method_of(t) for t in tests
+                   if any(f in t for f in whole) and not any(f in t for f in filters - whole)} - failed)
+
+
+def load(text, stem):
+    """The mutations of a spec file, with the defaults filled in."""
+    mutations = json.loads(text)
+    for i, mutation in enumerate(mutations):
+        mutation.setdefault("project", DEFAULT_PROJECT)
+        mutation["id"] = f"{stem}#{i + 1}"
+    return mutations
+
+
+def git(*args, check=True):
+    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=check)
+    return result.stdout if result.returncode == 0 else ""
+
+
+def classes_in(text):
+    """Full names of the classes in a C# file."""
+    namespace = re.search(r"^\s*namespace\s+([\w.]+)", text, re.M)
+    prefix = f"{namespace.group(1)}." if namespace else ""
+    return [prefix + name for name in re.findall(r"\bclass\s+(\w+)", text)]
+
+
+def select_changed(mutations, specs, commit):
+    """Returns the mutations that the changes since the commit can affect, and the groups (project, tests) of them that are whole."""
+    changed = set(git("diff", "--name-only", "--no-renames", commit, "--").splitlines())
+    changed.update(git("ls-files", "--others", "--exclude-standard").splitlines())
+
+    # the former text too: a test that was removed may have been the only one to notice a mutation
+    changed_classes = {}
+    for file in changed:
+        if file.endswith(".cs") and file.startswith("tests/"):
+            path = ROOT / file
+            now = path.read_text(encoding="utf-8-sig") if path.exists() else ""
+            classes = classes_in(now) + classes_in(git("show", f"{commit}:{file}", check=False))
+            changed_classes.setdefault("/".join(file.split("/")[:2]), set()).update(classes)
+
+    def content(mutation):
+        return json.dumps({key: value for key, value in mutation.items() if key != "id"}, sort_keys=True)
+
+    def group(mutation):
+        return mutation["project"], mutation["tests"]
+
+    before = {}
+    for spec in specs:
+        path = Path(spec).resolve().relative_to(ROOT).as_posix()
+        for mutation in load(git("show", f"{commit}:{path}", check=False) or "[]", Path(spec).stem):
+            if "skip" not in mutation:
+                before[content(mutation)] = group(mutation)
+    now = {content(mutation) for mutation in mutations}
+
+    whole = {group for text, group in before.items() if text not in now}
+    for project, tests in {group(mutation) for mutation in mutations}:
+        if any(tests in name for name in changed_classes.get(project, ())):
+            whole.add((project, tests))
+
+    selected = [m for m in mutations if group(m) in whole or m["file"] in changed or content(m) not in before]
+    return selected, whole
 
 
 def main():
@@ -80,13 +148,12 @@ def main():
     parser.add_argument("specs", nargs="+")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--check", action="store_true", help="only validate that every mutation applies")
+    parser.add_argument("--since", metavar="COMMIT", help="run only what the changes since this commit can affect")
     args = parser.parse_args()
 
     mutations = []
     for spec in args.specs:
-        for i, mutation in enumerate(json.loads(Path(spec).read_text())):
-            mutation.setdefault("project", DEFAULT_PROJECT)
-            mutation["id"] = f"{Path(spec).stem}#{i + 1}"
+        for mutation in load(Path(spec).read_text(encoding="utf-8"), Path(spec).stem):
             if "skip" in mutation:
                 print(f"[SKIPPED] {mutation['id']} {mutation['file']}: {mutation['find'].strip()!r} ({mutation['skip']})")
                 continue
@@ -106,6 +173,14 @@ def main():
         print(f"{len(mutations)} mutations apply cleanly")
         return 0
 
+    groups = whole = {(m["project"], m["tests"]) for m in mutations}
+    if args.since:
+        total = len(mutations)
+        mutations, whole = select_changed(mutations, args.specs, args.since)
+        print(f"{len(mutations)} of {total} mutations can be affected by the changes since {args.since}")
+        if not mutations:
+            return 0
+
     workdirs = []
     for n in range(args.workers):
         workdir = Path(tempfile.mkdtemp(prefix=f"mutation-worker-{n}-"))
@@ -122,7 +197,7 @@ def main():
             target = workdir / mutation["file"]
             original = target.read_bytes()
             bom = original.startswith(b"\xef\xbb\xbf")
-            target.write_bytes((b"\xef\xbb\xbf" if bom else b"") + apply(original.decode("utf-8-sig"), mutation).encode())
+            target.write_bytes((b"\xef\xbb\xbf" if bom else b"") + apply(original.decode("utf-8-sig").replace("\r\n", "\n"), mutation).encode())
             try:
                 code, output = run_tests(workdir, mutation["project"], mutation["tests"])
             finally:
@@ -162,13 +237,9 @@ def main():
         exit_code = 1
         print(f"\n{len(survived)} mutation(s) not killed: {', '.join(m['id'] for m in survived)}")
 
-    by_project = {}
-    for mutation, _, failed in results:
-        entry = by_project.setdefault(mutation["project"], (set(), set()))
-        entry[0].add(mutation["tests"])
-        entry[1].update(failed)
-    for project, (filters, failed) in by_project.items():
-        never_failed = sorted(list_tests(project, filters) - failed)
+    for project in sorted({project for project, _ in whole}):
+        failed = {name for mutation, _, names in results if mutation["project"] == project for name in names}
+        never_failed = unproved(list_tests(project), failed, {f for p, f in groups if p == project}, {f for p, f in whole if p == project})
         if never_failed:
             exit_code = 1
             print(f"\nTests in {project} never failed under any mutation:\n  " + "\n  ".join(never_failed))
