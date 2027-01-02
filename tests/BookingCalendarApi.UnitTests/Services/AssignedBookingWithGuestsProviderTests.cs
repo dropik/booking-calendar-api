@@ -56,6 +56,27 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         [Fact]
+        public async Task GetComplete_returns_also_rooms_not_assigned_and_guests_without_a_name()
+        {
+            var bookings = await _provider.GetComplete("2023-06-10");
+
+            bookings.SelectMany(b => b.Rooms, (b, room) => (b.Booking.BookingNumber, room.StayId, room.RoomId, string.Concat(room.Guests.Select(g => g.GuestId))))
+                .Should().Equal((10L, 1L, (long?)101, "ab"), (10L, 2L, null, "c"), (10L, 3L, 103, "d"), (30L, 5L, null, ""), (40L, 6L, 106, "e"));
+            await _iperbooking.Received(1).GetBookings("2023-06-10", "2023-06-11", true);
+            await _iperbooking.Received(1).GetGuests("10,30,40,");
+        }
+
+        [Fact]
+        public async Task GetComplete_asks_for_no_guests_without_bookings()
+        {
+            _iperbooking.GetBookings(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(new List<Booking>());
+
+            (await _provider.GetComplete("2023-06-10")).Should().BeEmpty();
+
+            await _iperbooking.DidNotReceiveWithAnyArgs().GetGuests(default!);
+        }
+
+        [Fact]
         public async Task Defaults_to_one_day_exact_period()
         {
             await _provider.Get("2023-06-10");

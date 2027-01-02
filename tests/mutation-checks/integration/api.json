@@ -128,15 +128,15 @@
  },
  {
   "file": "BookingCalendarApi/Filters/ExceptionFilter.cs",
-  "find": "context.Result = new ObjectResult(new { bcException.ErrorCode, bcException.Message });",
-  "replace": "context.Result = new ObjectResult(new { bcException.Message });",
+  "find": ": new ObjectResult(new { bcException.ErrorCode, bcException.Message });",
+  "replace": ": new ObjectResult(new { bcException.Message });",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  },
  {
   "file": "BookingCalendarApi/Filters/ExceptionFilter.cs",
-  "find": "context.Result = new ObjectResult(new { bcException.ErrorCode, bcException.Message });",
-  "replace": "context.Result = new ObjectResult(new { bcException.ErrorCode });",
+  "find": ": new ObjectResult(new { bcException.ErrorCode, bcException.Message });",
+  "replace": ": new ObjectResult(new { bcException.ErrorCode });",
   "tests": "BookingCalendarApi.IntegrationTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  },
@@ -701,6 +701,41 @@
   "find": "await _service.UpdateTheme(request);",
   "replace": "await Task.CompletedTask;",
   "tests": "BookingCalendarApi.IntegrationTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Filters/ExceptionFilter.cs",
+  "find": ", police.Refused, police.Sent",
+  "replace": ", police.Sent",
+  "tests": "PoliceTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Filters/ExceptionFilter.cs",
+  "find": ", police.Refused, police.Sent",
+  "replace": ", police.Refused",
+  "tests": "PoliceTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Controllers/BookingsController.cs",
+  "find": "to, name, includeGuests)",
+  "replace": "to, name)",
+  "tests": "BookingsTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Controllers/PoliceController.cs",
+  "find": "[HttpGet(\"records\")]",
+  "replace": "[HttpGet(\"preview\")]",
+  "tests": "PoliceTests",
+  "project": "tests/BookingCalendarApi.IntegrationTests"
+ },
+ {
+  "file": "BookingCalendarApi/Program.cs",
+  "find": "builder.Services.AddTransient<IPoliceRecordsReader, PoliceRecordsReader>();\n",
+  "replace": "",
+  "tests": "PoliceTests",
   "project": "tests/BookingCalendarApi.IntegrationTests"
  }
 ]

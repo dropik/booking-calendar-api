@@ -11,6 +11,14 @@ namespace BookingCalendarApi.Models.Responses
         public string ProvinceOfBirth { get; set; } = null;
         public string StateOfBirth { get; set; } = null;
 
+        // given only for the guests of a single stay, never in the results of a search
+        public string Sex { get; set; } = null;
+        public string Citizenship { get; set; } = null;
+        public string DocType { get; set; } = null;
+        public string DocNumber { get; set; } = null;
+        public string DocCountry { get; set; } = null;
+        public string DocCity { get; set; } = null;
+
         public ClientResponse(string id, string bookingId, string name, string surname, string dateOfBirth)
         {
             Id = id;

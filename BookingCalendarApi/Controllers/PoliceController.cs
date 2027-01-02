@@ -1,4 +1,5 @@
 ﻿using BookingCalendarApi.Models.Requests;
+using BookingCalendarApi.Models.Responses;
 using BookingCalendarApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,12 @@ namespace BookingCalendarApi.Controllers
         {
             var result = await _service.GetRicevuta(date);
             return File(result.Pdf, "application/pdf", result.FileName);
+        }
+
+        [HttpGet("records")]
+        public async Task<ActionResult<PoliceRecordsResponse>> GetRecords(string date)
+        {
+            return Ok(await _service.GetRecords(date));
         }
 
         [HttpPost("test")]

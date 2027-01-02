@@ -76,13 +76,7 @@ namespace BookingCalendarApi.Services
                     {
                         throw new BookingCalendarException(BCError.POLICE_SERVICE_ERROR, response.Body.TestResult.ErroreDettaglio);
                     }
-                    foreach (var result in response.Body.Result.Dettaglio)
-                    {
-                        if (!result.Esito)
-                        {
-                            throw new BookingCalendarException(BCError.POLICE_SERVICE_ERROR, result.ErroreDettaglio);
-                        }
-                    }
+                    ThrowIfRefused(data, response.Body.Result, sent: false);
                 }
                 else
                 {
@@ -99,18 +93,27 @@ namespace BookingCalendarApi.Services
                     {
                         throw new BookingCalendarException(BCError.POLICE_SERVICE_ERROR, response.Body.SendResult.ErroreDettaglio);
                     }
-                    foreach (var result in response.Body.Result.Dettaglio)
-                    {
-                        if (!result.Esito)
-                        {
-                            throw new BookingCalendarException(BCError.POLICE_SERVICE_ERROR, result.ErroreDettaglio);
-                        }
-                    }
+                    ThrowIfRefused(data, response.Body.Result, sent: true);
                 }
             }
             catch (CommunicationException exception)
             {
                 throw new BookingCalendarException(BCError.CONNECTION_ERROR, $"Failed establish connection to police service: {exception.Message}");
+            }
+        }
+
+        // the service answers for each record, in the order in which they were sent
+        private static void ThrowIfRefused(IList<string> data, Models.Clients.Police.ElencoSchedineEsito result, bool sent)
+        {
+            var refused = result.Dettaglio
+                .Select((detail, index) => new { detail.Esito, detail.ErroreDettaglio, Line = data.ElementAtOrDefault(index) })
+                .Where(detail => !detail.Esito)
+                .Select(detail => new RefusedRecord { Line = detail.Line, Message = detail.ErroreDettaglio })
+                .ToList();
+
+            if (refused.Any())
+            {
+                throw new PoliceRecordsException(refused, sent);
             }
         }
 

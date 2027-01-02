@@ -1,5 +1,7 @@
 using BookingCalendarApi.Services;
 
+using GuestModel = BookingCalendarApi.Models.Iperbooking.Guests.Guest;
+
 using static BookingCalendarApi.UnitTests.Infrastructure.Fixtures;
 
 namespace BookingCalendarApi.UnitTests.Services
@@ -59,6 +61,29 @@ namespace BookingCalendarApi.UnitTests.Services
             response.StateOfBirth.Should().Be("IT");
             response.ProvinceOfBirth.Should().Be("RM");
             response.PlaceOfBirth.Should().Be("Roma");
+        }
+
+        [Fact]
+        public void ComposeResponse_has_the_document()
+        {
+            var guest = Guest("7", 1);
+            guest.Gender = GuestModel.Sex.F;
+            guest.Citizenship = "FR";
+            guest.DocType = GuestModel.DocumentType.PP;
+            guest.DocNumber = "00AA00000";
+            guest.DocCountry = "DE";
+            guest.DocCity = "Berlin";
+
+            var response = new[] { Reservation(10, guest) }.ComposeResponse().Single();
+
+            (response.Sex, response.Citizenship, response.DocType, response.DocNumber, response.DocCountry, response.DocCity)
+                .Should().Be(("F", "FR", "PP", "00AA00000", "DE", "Berlin"));
+        }
+
+        [Fact]
+        public void ComposeResponse_has_no_document_type_when_it_is_unknown()
+        {
+            new[] { Reservation(10, Guest("7", 1)) }.ComposeResponse().Single().DocType.Should().BeNull();
         }
 
         [Theory]

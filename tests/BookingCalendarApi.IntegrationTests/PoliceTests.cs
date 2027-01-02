@@ -112,6 +112,52 @@ namespace BookingCalendarApi.IntegrationTests
         }
 
         [Fact]
+        public async Task Rejected_records_come_with_their_line()
+        {
+            var (_, client) = await SetUpAsync();
+            Soap.TestAsync(Arg.Any<TestRequest>()).Returns(new TestResponse(new TestResponseBody(Ok(),
+                new ElencoSchedineEsito { Dettaglio = new[] { new EsitoOperazioneServizio { esito = false, ErroreDettaglio = "Data di nascita errata" } } })));
+
+            var json = await ReadJsonAsync(await client.PostAsJsonAsync("/api/v1/police/test", new { date = "2023-06-10" }));
+
+            json["sent"]!.GetValue<bool>().Should().BeFalse();
+            json["refused"]!.AsArray().Select(r => (r!["line"]!.GetValue<string>(), r["message"]!.GetValue<string>()))
+                .Should().Equal((ExpectedRecord, "Data di nascita errata"));
+        }
+
+        [Fact]
+        public async Task Preview_shows_the_records_that_are_then_sent()
+        {
+            var (_, client) = await SetUpAsync();
+            Iperbooking.Bookings.Add(Booking(44, Room(5, "20230610", "20230612")));
+            Iperbooking.Reservations.Add(Reservation(44, Guest("9", 5, "Eva", "Neri", "19900101")));
+
+            var preview = await ReadJsonAsync(await client.GetAsync("/api/v1/police/records?date=2023-06-10"));
+
+            await Soap.DidNotReceiveWithAnyArgs().TestAsync(default!);
+            await Soap.DidNotReceiveWithAnyArgs().SendAsync(default!);
+            var record = preview["records"]!.AsArray().Should().ContainSingle().Subject!;
+            record["line"]!.GetValue<string>().Should().Be(ExpectedRecord);
+            record["placeOfBirth"]!["name"]!.GetValue<string>().Should().Be("ROMA");
+            record["citizenship"]!["name"]!.GetValue<string>().Should().Be("ITALIA");
+            var leftOut = preview["leftOut"]!.AsArray().Should().ContainSingle().Subject!;
+            (leftOut["bookingId"]!.GetValue<string>(), leftOut["reason"]!.GetValue<string>()).Should().Be(("44", "roomNotAssigned"));
+
+            (await client.PostAsJsonAsync("/api/v1/police", new { date = "2023-06-10", lines = new[] { record["line"]!.GetValue<string>() } })).EnsureSuccessStatusCode();
+            await Soap.ReceivedWithAnyArgs(1).SendAsync(default!);
+        }
+
+        [Fact]
+        public async Task Nothing_is_sent_when_the_records_are_not_those_of_the_preview()
+        {
+            var (_, client) = await SetUpAsync();
+
+            await ShouldBeErrorAsync(await client.PostAsJsonAsync("/api/v1/police", new { date = "2023-06-10", lines = new[] { "other" } }), HttpStatusCode.BadRequest, BCError.POLICE_RECORDS_CHANGED);
+
+            await Soap.DidNotReceiveWithAnyArgs().SendAsync(default!);
+        }
+
+        [Fact]
         public async Task Refused_credentials_are_bad_requests()
         {
             var (_, client) = await SetUpAsync();

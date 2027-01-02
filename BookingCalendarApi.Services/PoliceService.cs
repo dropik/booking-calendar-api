@@ -1,4 +1,5 @@
 ﻿using BookingCalendarApi.Models.Configurations;
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Requests;
 using BookingCalendarApi.Models.Responses;
 using BookingCalendarApi.Repository;
@@ -19,6 +20,7 @@ namespace BookingCalendarApi.Services
         private readonly IAssignedBookingWithGuestsProvider _bookingWithGuestsProvider;
         private readonly DataContext _dataContext;
         private readonly ITrackedRecordsComposer _trackedRecordsComposer;
+        private readonly IPoliceRecordsReader _recordsReader;
         private readonly IRepository _repository;
         private readonly ApiSettings _apiSettings;
 
@@ -27,6 +29,7 @@ namespace BookingCalendarApi.Services
             IAssignedBookingWithGuestsProvider bookingWithGuestsProvider,
             DataContext dataContext,
             ITrackedRecordsComposer trackedRecordsComposer,
+            IPoliceRecordsReader recordsReader,
             IRepository repository,
             IOptions<ApiSettings> apiSettings)
         {
@@ -34,6 +37,7 @@ namespace BookingCalendarApi.Services
             _bookingWithGuestsProvider = bookingWithGuestsProvider;
             _dataContext = dataContext;
             _trackedRecordsComposer = trackedRecordsComposer;
+            _recordsReader = recordsReader;
             _repository = repository;
             _apiSettings = apiSettings.Value;
         }
@@ -49,17 +53,28 @@ namespace BookingCalendarApi.Services
             };
         }
 
+        public async Task<PoliceRecordsResponse> GetRecords(string date)
+        {
+            await _session.Open();
+            await LoadCodes();
+            var bookings = await _bookingWithGuestsProvider.GetComplete(date);
+
+            return _recordsReader.Read(bookings
+                .SelectByArrival(DateTime.ParseExact(date, "yyyy-MM-dd", null))
+                .ToList());
+        }
+
         public async Task Test(PoliceSendRequest request)
         {
             await _session.Open();
-            var records = await ComposeRecords(request.Date);
+            var records = await ComposeRecords(request);
             await _session.SendData(records, true);
         }
 
         public async Task Send(PoliceSendRequest request)
         {
             await _session.Open();
-            var records = await ComposeRecords(request.Date);
+            var records = await ComposeRecords(request);
             await _session.SendData(records, true);        // test it first
 
             if (_apiSettings.Environment == Models.Configurations.Environment.Production)
@@ -80,16 +95,28 @@ namespace BookingCalendarApi.Services
                 .ToList();
         }
 
-        private async Task<List<string>> ComposeRecords(string date)
+        private async Task LoadCodes()
         {
             _dataContext.Nations.AddRange(await _repository.Nations.ToListAsync());
             _dataContext.Places.AddRange(await _session.GetPlaces());
-            var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(date);
+        }
 
-            return assignedBookingsWithGuests
-                .SelectByArrival(DateTime.ParseExact(date, "yyyy-MM-dd", null))
+        private async Task<List<string>> ComposeRecords(PoliceSendRequest request)
+        {
+            await LoadCodes();
+            var assignedBookingsWithGuests = await _bookingWithGuestsProvider.Get(request.Date);
+
+            var records = assignedBookingsWithGuests
+                .SelectByArrival(DateTime.ParseExact(request.Date, "yyyy-MM-dd", null))
                 .UseComposer(_trackedRecordsComposer)
                 .ToList();
+
+            if (request.Lines != null && !request.Lines.SequenceEqual(records))
+            {
+                throw new BookingCalendarException(BCError.POLICE_RECORDS_CHANGED, "The records are no longer those that were shown");
+            }
+
+            return records;
         }
     }
 }

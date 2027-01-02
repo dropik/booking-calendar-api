@@ -32,7 +32,9 @@ namespace BookingCalendarApi.Filters
                 if (context.Exception is BookingCalendarException bcException)
                 {
                     context.HttpContext.Response.StatusCode = (int)bcException.GetStatusCode();
-                    context.Result = new ObjectResult(new { bcException.ErrorCode, bcException.Message });
+                    context.Result = bcException is PoliceRecordsException police
+                        ? new ObjectResult(new { police.ErrorCode, police.Message, police.Refused, police.Sent })
+                        : new ObjectResult(new { bcException.ErrorCode, bcException.Message });
                 }
                 else
                 {

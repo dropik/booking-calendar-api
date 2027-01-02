@@ -1,7 +1,9 @@
 using BookingCalendarApi.Models.AlloggiatiService;
 using BookingCalendarApi.Models.Configurations;
+using BookingCalendarApi.Models.Exceptions;
 using BookingCalendarApi.Models.Iperbooking.Bookings;
 using BookingCalendarApi.Models.Requests;
+using BookingCalendarApi.Models.Responses;
 using BookingCalendarApi.Repository;
 using BookingCalendarApi.Services;
 using BookingCalendarApi.UnitTests.Infrastructure;
@@ -20,6 +22,7 @@ namespace BookingCalendarApi.UnitTests.Services
         private readonly IAlloggiatiServiceSession _session = Substitute.For<IAlloggiatiServiceSession>();
         private readonly IAssignedBookingWithGuestsProvider _bookings = Substitute.For<IAssignedBookingWithGuestsProvider>();
         private readonly ITrackedRecordsComposer _composer = Substitute.For<ITrackedRecordsComposer>();
+        private readonly IPoliceRecordsReader _reader = Substitute.For<IPoliceRecordsReader>();
         private readonly InMemoryRepository _repository = new();
         private readonly DataContext _dataContext = new();
         private readonly List<Place> _places = new() { new Place { Codice = 1, Descrizione = "ROMA", Provincia = "RM" } };
@@ -39,7 +42,7 @@ namespace BookingCalendarApi.UnitTests.Services
         }
 
         private PoliceService Service(Environment environment = Environment.Production)
-            => new(_session, _bookings, _dataContext, _composer, _repository, Options.Create(new ApiSettings { Environment = environment }));
+            => new(_session, _bookings, _dataContext, _composer, _reader, _repository, Options.Create(new ApiSettings { Environment = environment }));
 
         private static bool Records(IList<string> records) => records.SequenceEqual(new[] { "record-1", "record-2" });
 
@@ -104,6 +107,48 @@ namespace BookingCalendarApi.UnitTests.Services
 
             await _session.Received(1).SendData(Arg.Any<IList<string>>(), true);
             await _session.DidNotReceive().SendData(Arg.Any<IList<string>>(), false);
+        }
+
+        [Fact]
+        public async Task Send_refuses_records_that_are_not_those_that_were_shown()
+        {
+            var act = () => Service().Send(new PoliceSendRequest { Date = "2023-06-10", Lines = new List<string> { "record-1" } });
+
+            (await act.Should().ThrowAsync<BookingCalendarException>()).Which.ErrorCode.Should().Be(BCError.POLICE_RECORDS_CHANGED);
+            await _session.DidNotReceiveWithAnyArgs().SendData(default!, default);
+        }
+
+        [Fact]
+        public async Task Send_sends_the_records_that_were_shown()
+        {
+            await Service().Send(new PoliceSendRequest { Date = "2023-06-10", Lines = new List<string> { "record-1", "record-2" } });
+
+            await _session.Received(1).SendData(Arg.Is<IList<string>>(r => Records(r)), false);
+        }
+
+        [Fact]
+        public async Task GetRecords_reads_the_bookings_arriving_on_the_date_without_sending_anything()
+        {
+            _bookings.GetComplete("2023-06-10").Returns(new List<AssignedBooking<GuestModel>>
+            {
+                new(Booking(1)) { Rooms = { new AssignedRoom<GuestModel>(1, "Doppia", "20230610", "20230612", "R1") } },
+                new(Booking(2)) { Rooms = { new AssignedRoom<GuestModel>(2, "Doppia", "20230611", "20230612", "R1") } },
+            });
+            var expected = new PoliceRecordsResponse();
+            var codes = (Nations: 0, Places: 0);
+            _reader.Read(Arg.Is<List<AssignedBooking<GuestModel>>>(b => b.Single().Booking.BookingNumber == 1))
+                .Returns(expected).AndDoes(_ => codes = (_dataContext.Nations.Count, _dataContext.Places.Count));
+
+            var result = await Service().GetRecords("2023-06-10");
+
+            result.Should().BeSameAs(expected);
+            codes.Should().Be((1, 1));
+            Received.InOrder(() =>
+            {
+                _session.Open();
+                _session.GetPlaces();
+            });
+            await _session.DidNotReceiveWithAnyArgs().SendData(default!, default);
         }
 
         [Fact]

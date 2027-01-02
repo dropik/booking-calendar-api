@@ -23,87 +23,165 @@ namespace BookingCalendarApi.Services
 
         public IEnumerable<string> Compose(IEnumerable<AssignedBooking<Guest>> source)
         {
-            var trackedRecordsBlocks = source
-                .Select(booking => booking.Rooms
-                    .SelectMany(
-                        room => room.Guests,
-                        (room, guest) =>
-                        {
-                            var sex = Gender.Male;
-                            if (guest.Gender == Guest.Sex.F)
-                            {
-                                sex = Gender.Female;
-                            }
-
-                            DocumentType? docType = null;
-                            switch (guest.DocType)
-                            {
-                                case Guest.DocumentType.ID:
-                                    docType = DocumentType.Ident;
-                                    break;
-                                case Guest.DocumentType.PP:
-                                    docType = DocumentType.Pasor;
-                                    break;
-                                case Guest.DocumentType.DL:
-                                    docType = DocumentType.Paten;
-                                    break;
-                                case Guest.DocumentType.XX:
-                                    docType = DocumentType.Idele;
-                                    break;
-                                default:
-                                    break;
-                            }
-
-                            return new TrackedRecord()
-                            {
-                                Arrival = DateTime.ParseExact(room.Arrival, "yyyyMMdd", null),
-                                Nights = (ushort)(DateTime.ParseExact(room.Departure, "yyyyMMdd", null) - DateTime.ParseExact(room.Arrival, "yyyyMMdd", null)).Days,
-                                Surname = guest.LastName,
-                                Name = guest.FirstName,
-                                Sex = sex,
-                                BirthDate = ParseBirthDate(guest),
-                                PlaceOfBirth = guest.BirthCountry != null && guest.BirthCountry == "IT" && guest.BirthCity != null && guest.BirthCity.Trim() != ""
-                                    ? _placeConverter.GetPlaceCodeByDescription(guest.BirthCity)
-                                    : null,
-                                ProvinceOfBirth = guest.BirthCounty,
-                                StateOfBirth = _nationConverter.GetCodeByIso(guest.BirthCountry ?? "IT"),
-                                Citizenship = _nationConverter.GetCodeByIso(guest.Citizenship ?? "IT"),
-                                DocType = docType,
-                                DocNumber = guest.DocNumber,
-                                DocIssuer = guest.DocCity != null
-                                    ? _placeConverter.GetPlaceCodeByDescription(guest.DocCity) ?? (guest.DocCountry != null ? _nationConverter.GetCodeByIso(guest.DocCountry) : default(long?))
-                                    : guest.DocCountry != null ? _nationConverter.GetCodeByIso(guest.DocCountry) : default(long?)
-                            };
-                        }));
-
-            var recordBlocksWithCorrectPlaceOfBirth = trackedRecordsBlocks
-                .Select(trackedRecords => trackedRecords
-                    .Where(record => record.StateOfBirth != 100000100 || record.PlaceOfBirth != null && record.ProvinceOfBirth?.Length == 2)
-                    .ToList())
-                .ToList();
-
-            foreach (var block in recordBlocksWithCorrectPlaceOfBirth)
+            var report = Report(source);
+            var blocking = report.LeftOut.FirstOrDefault(guest => guest.Error != null);
+            if (blocking != null)
             {
-                foreach (var record in block)
-                {
-                    GuessType(record, block);
-                }
+                throw blocking.Error;
             }
 
-            return recordBlocksWithCorrectPlaceOfBirth
-                .Where(block => block
+            return report.Records.Select(record => record.Line).ToList();
+        }
+
+        public TrackedRecordsReport Report(IEnumerable<AssignedBooking<Guest>> source)
+        {
+            var report = new TrackedRecordsReport();
+
+            foreach (var booking in source)
+            {
+                var block = new List<ComposedRecord>();
+                foreach (var room in booking.Rooms)
+                {
+                    foreach (var guest in room.Guests)
+                    {
+                        try
+                        {
+                            var record = CreateRecord(room, guest);
+                            var missingPlace = GetMissingPlace(record, guest);
+                            if (missingPlace == null)
+                            {
+                                block.Add(new ComposedRecord { Booking = booking.Booking, Guest = guest, Record = record });
+                            }
+                            else
+                            {
+                                report.LeftOut.Add(new LeftOutGuest { Booking = booking.Booking, Guest = guest, Reason = missingPlace });
+                            }
+                        }
+                        catch (BookingCalendarException exception)
+                        {
+                            report.LeftOut.Add(new LeftOutGuest { Booking = booking.Booking, Guest = guest, Reason = GetReason(exception), Error = exception });
+                        }
+                    }
+                }
+
+                var records = block.Select(composed => composed.Record).ToList();
+                foreach (var record in records)
+                {
+                    GuessType(record, records);
+                }
+
+                var hasHead = records
                     .Where(record =>
                     // Stryker disable once Logical : GuessType assigns SingleGuest only to blocks of one record
-                        record.Type == AccomodatedType.SingleGuest && block.Count == 1 ||
+                        record.Type == AccomodatedType.SingleGuest && records.Count == 1 ||
                         record.Type == AccomodatedType.FamilyHead ||
                         record.Type == AccomodatedType.GroupHead
                      )
-                    .Any()
-                )
-                .SelectMany(
-                    block => block.OrderBy(r => r.Type),
-                    (block, record) => SerializeRecord(record)
-                 );
+                    .Any();
+
+                if (hasHead)
+                {
+                    foreach (var composed in block.OrderBy(composed => composed.Record.Type))
+                    {
+                        composed.Line = SerializeRecord(composed.Record);
+                        report.Records.Add(composed);
+                    }
+                }
+                else
+                {
+                    report.LeftOut.AddRange(block.Select(composed => new LeftOutGuest
+                    {
+                        Booking = composed.Booking,
+                        Guest = composed.Guest,
+                        Reason = LeftOutReason.NoHead
+                    }));
+                }
+            }
+
+            return report;
+        }
+
+        private TrackedRecord CreateRecord(AssignedRoom<Guest> room, Guest guest)
+        {
+            var sex = Gender.Male;
+            if (guest.Gender == Guest.Sex.F)
+            {
+                sex = Gender.Female;
+            }
+
+            DocumentType? docType = null;
+            switch (guest.DocType)
+            {
+                case Guest.DocumentType.ID:
+                    docType = DocumentType.Ident;
+                    break;
+                case Guest.DocumentType.PP:
+                    docType = DocumentType.Pasor;
+                    break;
+                case Guest.DocumentType.DL:
+                    docType = DocumentType.Paten;
+                    break;
+                case Guest.DocumentType.XX:
+                    docType = DocumentType.Idele;
+                    break;
+                default:
+                    break;
+            }
+
+            return new TrackedRecord()
+            {
+                Arrival = DateTime.ParseExact(room.Arrival, "yyyyMMdd", null),
+                Nights = (ushort)(DateTime.ParseExact(room.Departure, "yyyyMMdd", null) - DateTime.ParseExact(room.Arrival, "yyyyMMdd", null)).Days,
+                Surname = guest.LastName,
+                Name = guest.FirstName,
+                Sex = sex,
+                BirthDate = ParseBirthDate(guest),
+                PlaceOfBirth = guest.BirthCountry != null && guest.BirthCountry == "IT" && guest.BirthCity != null && guest.BirthCity.Trim() != ""
+                    ? _placeConverter.GetPlaceCodeByDescription(guest.BirthCity)
+                    : null,
+                ProvinceOfBirth = guest.BirthCounty,
+                StateOfBirth = _nationConverter.GetCodeByIso(guest.BirthCountry ?? "IT"),
+                Citizenship = _nationConverter.GetCodeByIso(guest.Citizenship ?? "IT"),
+                DocType = docType,
+                DocNumber = guest.DocNumber,
+                DocIssuer = GetDocIssuer(guest)
+            };
+        }
+
+        // the converter finds a similar place for any text, so the town of a foreign document must not reach it
+        private long? GetDocIssuer(Guest guest)
+        {
+            var isForeign = !string.IsNullOrWhiteSpace(guest.DocCountry) && guest.DocCountry != "IT";
+            var place = isForeign || string.IsNullOrWhiteSpace(guest.DocCity)
+                ? null
+                : _placeConverter.GetPlaceCodeByDescription(guest.DocCity);
+
+            return place ?? (string.IsNullOrWhiteSpace(guest.DocCountry) ? default(long?) : _nationConverter.GetCodeByIso(guest.DocCountry));
+        }
+
+        private static string GetMissingPlace(TrackedRecord record, Guest guest)
+        {
+            if (record.StateOfBirth != 100000100 || record.PlaceOfBirth != null && record.ProvinceOfBirth?.Length == 2)
+            {
+                return null;
+            }
+
+            if (guest.BirthCountry == null)
+            {
+                return LeftOutReason.MissingBirthCountry;
+            }
+
+            return record.PlaceOfBirth == null ? LeftOutReason.MissingBirthPlace : LeftOutReason.MissingBirthProvince;
+        }
+
+        private static string GetReason(BookingCalendarException exception)
+        {
+            switch (exception.ErrorCode)
+            {
+                case BCError.MAX_STAY_EXCEEDED: return LeftOutReason.StayTooLong;
+                case BCError.MISSING_NATION: return LeftOutReason.UnknownNation;
+                default: return LeftOutReason.InvalidBirthDate;
+            }
         }
 
         // skipping the guest instead would leave them out of a mandatory report unnoticed

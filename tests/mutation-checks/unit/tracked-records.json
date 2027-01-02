@@ -109,20 +109,20 @@
  },
  {
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
-  "find": "DocIssuer = guest.DocCity != null",
-  "replace": "DocIssuer = guest.DocCity == null",
+  "find": "var isForeign = !string.IsNullOrWhiteSpace(guest.DocCountry) && guest.DocCountry != \"IT\";",
+  "replace": "var isForeign = false;",
   "tests": "TrackedRecordsComposerTests"
  },
  {
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
-  "find": "?? (guest.DocCountry != null ? _nationConverter.GetCodeByIso(guest.DocCountry) : default(long?))",
-  "replace": "?? default(long?)",
+  "find": "guest.DocCountry) ? default(long?) : _nationConverter",
+  "replace": "guest.DocCountry) ? 1 : _nationConverter",
   "tests": "TrackedRecordsComposerTests"
  },
  {
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
-  "find": ": guest.DocCountry != null ? _nationConverter.GetCodeByIso(guest.DocCountry) : default(long?)",
-  "replace": ": default(long?)",
+  "find": "(string.IsNullOrWhiteSpace(guest.DocCountry) ? default(long?) : _nationConverter.GetCodeByIso(guest.DocCountry))",
+  "replace": "default(long?)",
   "tests": "TrackedRecordsComposerTests"
  },
  {
@@ -151,7 +151,7 @@
  },
  {
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
-  "find": "record.Type == AccomodatedType.SingleGuest && block.Count == 1 ||",
+  "find": "record.Type == AccomodatedType.SingleGuest && records.Count == 1 ||",
   "replace": "record.Type == AccomodatedType.SingleGuest ||",
   "tests": "TrackedRecordsComposerTests",
   "skip": "equivalent: GuessType assigns SingleGuest only when the block has exactly one record"
@@ -170,8 +170,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
-  "find": "block => block.OrderBy(r => r.Type),",
-  "replace": "block => block,",
+  "find": "block.OrderBy(composed => composed.Record.Type)",
+  "replace": "block",
   "tests": "TrackedRecordsComposerTests"
  },
  {
@@ -455,6 +455,66 @@
   "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
   "find": ": throw new BookingCalendarException(BCError.MISSING_ORIGIN_DATA, $\"Birth date of {guest.FirstName} {guest.LastName} is missing or not valid\")",
   "replace": ": default",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "!string.IsNullOrWhiteSpace(guest.DocCountry) && guest.DocCountry != \"IT\"",
+  "replace": "guest.DocCountry != \"IT\"",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "isForeign || string.IsNullOrWhiteSpace(guest.DocCity)",
+  "replace": "isForeign || guest.DocCity == null",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "if (guest.BirthCountry == null)\n",
+  "replace": "if (false)\n",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "record.PlaceOfBirth == null ? LeftOutReason.MissingBirthPlace",
+  "replace": "false ? LeftOutReason.MissingBirthPlace",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "Reason = GetReason(exception), Error = exception",
+  "replace": "Reason = GetReason(exception)",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "return LeftOutReason.StayTooLong;",
+  "replace": "return LeftOutReason.UnknownNation;",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "return LeftOutReason.UnknownNation;",
+  "replace": "return LeftOutReason.StayTooLong;",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "return LeftOutReason.InvalidBirthDate;",
+  "replace": "return LeftOutReason.StayTooLong;",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "Reason = LeftOutReason.NoHead",
+  "replace": "Reason = \"\"",
+  "tests": "TrackedRecordsComposerTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/TrackedRecordsComposer.cs",
+  "find": "Guest = guest, Record = record",
+  "replace": "Record = record",
   "tests": "TrackedRecordsComposerTests"
  }
 ]

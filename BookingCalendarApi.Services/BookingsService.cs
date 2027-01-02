@@ -90,14 +90,20 @@ namespace BookingCalendarApi.Services
             return query.First();
         }
 
-        public async Task<List<ShortBookingResponse>> GetByName(string from, string to, string name)
+        public async Task<List<ShortBookingResponse>> GetByName(string from, string to, string name, bool includeGuests = false)
         {
             var definedName = name ?? "";
-            var bookingsByName = (await _iperbooking.GetBookings(from, to))
+            var bookingsInRange = (await _iperbooking.GetBookings(from, to))
                 .SelectInRange(from, to)
-                .SelectByName(definedName);
+                .ToList();
+            var matchedGuests = includeGuests && definedName != "" && bookingsInRange.Any()
+                ? await GetMatchedGuests(bookingsInRange, definedName)
+                : null;
+            var bookingsByName = bookingsInRange.SelectByName(definedName).ToList();
+            var foundBookings = bookingsInRange
+                .Where(booking => bookingsByName.Contains(booking) || matchedGuests != null && matchedGuests.ContainsKey(booking.BookingNumber));
 
-            var bookingsWithColors = from booking in bookingsByName
+            var bookingsWithColors = from booking in foundBookings
                                      join color in _repository.ColorAssignments on booking.BookingNumber.ToString() equals color.BookingId into gj
                                      from color in gj.DefaultIfEmpty()
                                      select new { Booking = booking, Color = color };
@@ -113,9 +119,22 @@ namespace BookingCalendarApi.Services
                 )
                 {
                     Status = join.Booking.Status,
-                    Color = join.Color?.Color
+                    Color = join.Color?.Color,
+                    MatchedGuests = matchedGuests != null && matchedGuests.TryGetValue(join.Booking.BookingNumber, out var guests) ? guests : null
                 })
                 .ToList();
+        }
+
+        private async Task<Dictionary<long, List<string>>> GetMatchedGuests(List<Booking> bookings, string name)
+        {
+            var response = await _iperbooking.GetGuests(string.Join(",", bookings.Select(booking => booking.BookingNumber)));
+
+            return response.Reservations
+                .SelectByQuery(name)
+                .Where(reservation => reservation.Guests.Any())
+                .ToDictionary(
+                    reservation => reservation.ReservationId,
+                    reservation => reservation.Guests.Select(guest => $"{guest.FirstName} {guest.LastName}").ToList());
         }
 
         public async Task<List<BookingResponse<uint>>> GetByPeriod(string from, string to)

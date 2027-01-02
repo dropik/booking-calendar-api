@@ -1,5 +1,6 @@
 ﻿using BookingCalendarApi.Models.Json;
 using BookingCalendarApi.Models.Iperbooking.Bookings;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace BookingCalendarApi.Models.Responses
@@ -15,6 +16,8 @@ namespace BookingCalendarApi.Models.Responses
         public string To { get; set; }
         public string Color { get; set; } = null;
         public uint Occupations { get; set; }
+        /// <summary>Names of the guests that match the search, null when guests were not searched.</summary>
+        public List<string> MatchedGuests { get; set; } = null;
 
         public ShortBookingResponse(string id, string name, string lastModified, string from, string to, uint occupations)
         {

@@ -404,8 +404,8 @@
  },
  {
   "file": "BookingCalendarApi.Services/BookingsService.cs",
-  "find": ".SelectByName(definedName);",
-  "replace": ";",
+  "find": "bookingsInRange.SelectByName(definedName).ToList();",
+  "replace": "bookingsInRange;",
   "tests": "BookingsServiceTests"
  },
  {
@@ -416,14 +416,14 @@
  },
  {
   "file": "BookingCalendarApi.Services/BookingsService.cs",
-  "find": "Color = join.Color?.Color\n",
-  "replace": "\n",
+  "find": "Color = join.Color?.Color,\n                    MatchedGuests",
+  "replace": "MatchedGuests",
   "tests": "BookingsServiceTests"
  },
  {
   "file": "BookingCalendarApi.Services/BookingsService.cs",
-  "find": "Status = join.Booking.Status,\n                    Color = join.Color?.Color\n",
-  "replace": "Color = join.Color?.Color\n",
+  "find": "Status = join.Booking.Status,\n                    Color = join.Color?.Color,\n                    MatchedGuests",
+  "replace": "Color = join.Color?.Color,\n                    MatchedGuests",
   "tests": "BookingsServiceTests"
  },
  {
@@ -852,5 +852,53 @@
   "replace": "if (false)\n                    {\n                        continue;",
   "occurrence": 2,
   "tests": "AssignmentsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "includeGuests && definedName != \"\"",
+  "replace": "definedName != \"\"",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "includeGuests && definedName != \"\" &&",
+  "replace": "includeGuests &&",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "definedName != \"\" && bookingsInRange.Any()",
+  "replace": "definedName != \"\"",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": " || matchedGuests != null && matchedGuests.ContainsKey(booking.BookingNumber)",
+  "replace": "",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "bookingsByName.Contains(booking) || matchedGuests",
+  "replace": "matchedGuests",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "                .Where(reservation => reservation.Guests.Any())\n",
+  "replace": "",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "                .SelectByQuery(name)\n",
+  "replace": "",
+  "tests": "BookingsServiceTests"
+ },
+ {
+  "file": "BookingCalendarApi.Services/BookingsService.cs",
+  "find": "$\"{guest.FirstName} {guest.LastName}\").ToList()",
+  "replace": "$\"{guest.FirstName}\").ToList()",
+  "tests": "BookingsServiceTests"
  }
 ]

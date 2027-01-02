@@ -146,6 +146,20 @@ namespace BookingCalendarApi.UnitTests.Services
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
+        public async Task SendData_tells_every_rejected_record(bool test)
+        {
+            _client.TestAsync(Arg.Any<TestRequest>()).Returns(new TestResponse { Body = new TestResponseBody { TestResult = Ok(), Result = Details(false, true, false) } });
+            _client.SendAsync(Arg.Any<SendRequest>()).Returns(new SendResponse { Body = new SendResponseBody { SendResult = Ok(), Result = Details(false, true, false) } });
+
+            var exception = (await ((Func<Task>)(() => _session.SendData(new List<string> { "r1", "r2", "r3" }, test))).Should().ThrowAsync<PoliceRecordsException>()).Which;
+
+            exception.Refused.Select(r => (r.Line, r.Message)).Should().Equal(("r1", "record 0"), ("r3", "record 2"));
+            exception.Sent.Should().Be(!test);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task SendData_maps_communication_failures(bool test)
         {
             _client.TestAsync(Arg.Any<TestRequest>()).Returns<TestResponse>(_ => throw new CommunicationException("offline"));

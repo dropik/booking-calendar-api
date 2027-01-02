@@ -123,6 +123,7 @@ builder.Services.AddTransient<ICityTaxService, CityTaxService>();
 builder.Services.AddTransient<IClientsService, ClientsService>();
 builder.Services.AddTransient<IFloorsService, FloorsService>();
 builder.Services.AddTransient<IIstatService, IstatService>();
+builder.Services.AddTransient<IPoliceRecordsReader, PoliceRecordsReader>();
 builder.Services.AddTransient<IPoliceService, PoliceService>();
 builder.Services.AddTransient<IRoomsService, RoomsService>();
 builder.Services.AddTransient<IAssignedBookingComposer, AssignedBookingComposer>();
