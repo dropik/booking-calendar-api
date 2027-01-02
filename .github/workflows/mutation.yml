@@ -1,48 +1,46 @@
 name: Mutation testing
 
-# checks the tests themselves; too slow to run on every change
+# Checks the tests themselves. A pull request repeats only what it touches (ci.yml): with Stryker starting from the last results of
+# master, and the hand-written mutations by what changed. Every Monday everything is repeated, because a change in the packages, in
+# what the tests share or in the code that the changed one uses is not seen.
 on:
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
+  workflow_call:
+  # only brings the results of master up to date, for the next pull requests
+  push:
+    branches: [ master ]
+    paths:
+      - "BookingCalendarApi*/**"
+      - "tests/**"
+      - "stryker/**"
+      - ".github/workflows/mutation.yml"
 
 # the repository is public: pull requests of forks run with this token too
 permissions:
   contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  mutation-unit:
-    name: Mutation testing (unit)
+  stryker:
+    name: Stryker (${{ matrix.config }})
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - run: dotnet tool restore
-      # each run fails when the mutation score drops below the "break" threshold of its config
-      - run: dotnet stryker --config-file unit-services.json
-        working-directory: stryker
-      - run: dotnet stryker --config-file unit-models.json
-        working-directory: stryker
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: mutation-report-unit
-          path: stryker/StrykerOutput/**/reports/*
-
-  mutation-integration:
-    name: Mutation testing (integration)
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [ unit-services, unit-models, integration-host, integration-repository ]
     services:
       mysql:
-        image: mysql:8.0
+        # without a name there is no container
+        image: ${{ startsWith(matrix.config, 'integration') && 'mysql:8.0' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: [ "3306:3306" ]
@@ -54,28 +52,49 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the changes are searched from the commit of the stored results
+          fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
       - run: dotnet tool restore
-      - run: dotnet stryker --config-file integration-host.json
-        working-directory: stryker
-      - run: dotnet stryker --config-file integration-repository.json
-        working-directory: stryker
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: results
+        with:
+          path: stryker/results
+          # every run on master saves its own results, and all start from the newest ones with the same settings
+          key: stryker-${{ matrix.config }}-${{ hashFiles('stryker/*') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: stryker-${{ matrix.config }}-${{ hashFiles('stryker/*') }}-
+      # fails when the score drops below the "break" threshold of the config
+      - run: stryker/run.py ${{ matrix.config }} ${{ contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) && '--full' || '' }}
+      # also when the score is too low: the results are right all the same
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && github.ref == 'refs/heads/master' && hashFiles('stryker/results/*.json') != ''
+        with:
+          path: stryker/results
+          key: ${{ steps.results.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutation-report-integration
-          path: stryker/StrykerOutput/**/reports/*
+          name: mutation-report-${{ matrix.config }}
+          path: stryker/StrykerOutput/*/reports/*
 
   hand-mutations:
-    name: Hand-written mutation checks
+    name: Hand-written (${{ matrix.tests }})
+    # needs no stored results, so there is nothing to bring up to date on master
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [ unit, integration ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the merge of the pull request, and master before it
+          fetch-depth: 2
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: python3 tests/mutation-checks/run.py --workers 4 tests/mutation-checks/unit/*.json tests/mutation-checks/integration/*.json
+      - run: python3 tests/mutation-checks/run.py --workers 4 ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }} tests/mutation-checks/${{ matrix.tests }}/*.json

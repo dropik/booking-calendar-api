@@ -82,21 +82,33 @@ existing server instead set `TEST_MYSQL_CONNECTION_STRING` (e.g. `Server=localho
 creates and drops its own database. The Alloggiati and C59 SOAP clients are substitutes and Iperbooking is served by
 an in-process fake, so no external service is contacted.
 
+### Coverage
+
+Both commands above collect the coverage when `--collect:"XPlat Code Coverage" --results-directory TestResults` is added. This
+joins the two, writes a report and fails below 95% of the lines or 90% of the branches, leaving out the generated code:
+
+```
+dotnet tool restore
+.github/scripts/coverage.sh TestResults coverage
+```
+
 ### Mutation testing
 
 Tests are checked with mutation testing, i.e. by verifying that they fail when the code they cover is changed.
 
-[Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) mutates the code automatically; the build
+[Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) mutates the code automatically; the run
 fails when the mutation score drops below 80%:
 
 ```
 dotnet tool restore
-cd stryker
-dotnet stryker --config-file unit-services.json
-dotnet stryker --config-file unit-models.json
-dotnet stryker --config-file integration-host.json          # slow, uses the integration tests
-dotnet stryker --config-file integration-repository.json    # slow, uses the integration tests
+python3 stryker/run.py unit-services
+python3 stryker/run.py unit-models
+python3 stryker/run.py integration-host          # slow, uses the integration tests
+python3 stryker/run.py integration-repository    # slow, uses the integration tests
 ```
+
+Only what the commits since the last run can affect is repeated: the files that changed, and those covered by a test file that
+changed. This does not see a change in the code that a mutated file uses: add `--full` to repeat everything.
 
 On Windows Stryker may pick the MSBuild of a Visual Studio that does not know .NET 10 and fail to analyze the projects: add
 `--msbuild-path "C:/Program Files/dotnet/sdk/<version>/MSBuild.dll"`.
@@ -115,10 +127,12 @@ test fail, and that every test fails for at least one mutation, so no test is ke
 python3 tests/mutation-checks/run.py --workers 4 tests/mutation-checks/unit/*.json tests/mutation-checks/integration/*.json
 ```
 
+Add `--since <commit>` to run only the mutations that the changes since that commit can affect.
+
 When a change makes a mutation no longer apply, the script says so: update the mutation to the new code.
 
-Unit and integration tests run in GitHub Actions on every pull request and push to `master` (`.github/workflows/ci.yml`),
-all of the mutation testing weekly and on demand (`.github/workflows/mutation.yml`).
+GitHub Actions does the same: a pull request repeats only what it can affect, starting from the results of `master`, and every
+Monday everything is repeated.
 
 ### SOAP messages
 
@@ -164,10 +178,10 @@ pass.
 
 | Event | What happens |
 | --- | --- |
-| pull request | unit and integration tests, Terraform checks, Trivy, build of the package (`ci.yml`) |
-| merge to `master` | the same, then the package is published and deployed to dev (`deploy.yml`) |
+| pull request | unit and integration tests with their coverage, Terraform checks, Trivy, build of the package, mutation testing of what changed (`ci.yml`) |
+| merge to `master` | the same, then the package is published and deployed to dev (`deploy.yml`); the mutation testing runs by itself, and no deploy waits for it (`mutation.yml`) |
 | tag `v*` | the package of that commit is deployed to prod, without building it again (`release.yml`) |
-| every Monday | mutation testing (`mutation.yml`), Trivy on `master` and on the latest release (`trivy.yml`) |
+| every Monday | all the mutation testing (`mutation.yml`), Trivy on `master` and on the latest release (`trivy.yml`) |
 
 A deploy migrates the database, applies the Terraform code in `terraform` ([documentation](terraform/README.md)) and checks
 that the new version is healthy. It never calls the services of the police, ISTAT and Iperbooking. The database is migrated
